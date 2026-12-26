@@ -8,6 +8,7 @@
 <meta name="format-detection" content="telephone=no">
 <meta name="theme-color" content="#1d1528">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%233d2416'/%3E%3Ctext x='32' y='45' font-size='36' text-anchor='middle'%3E%F0%9F%90%B1%3C/text%3E%3C/svg%3E">
+<!-- build: 20261226-v5-round-avatar-zero-drift -->
 <title>小橘猫国际象棋</title>
 <style>
 :root{
@@ -22,7 +23,7 @@ body.theme-candy{ --bg1:#ffcfe1; --bg2:#fff0f6; --glow:rgba(255,255,255,.55); --
 body.theme-star{ --bg1:#050820; --bg2:#1a2458; --glow:rgba(120,150,255,.26); --panel:rgba(16,22,58,.78); --panel2:rgba(26,34,82,.94); --line:rgba(170,190,255,.2);
   --text:#eef1ff; --sub:#b4bde8; --accent:#ffd25e; --accent2:#ffe9a8; --btn:rgba(200,210,255,.13); --btnText:#f1f3ff; }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--bg1);}
+html,body{margin:0;width:100%;max-width:100vw;height:100%;overflow:hidden;background:var(--bg1);}
 body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;color:var(--text);
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;overscroll-behavior:none;}
 button{font-family:inherit;color:var(--btnText);background:var(--btn);border:1px solid var(--line);border-radius:14px;font-size:16px;padding:10px 14px;cursor:pointer;
@@ -31,9 +32,9 @@ button:active{transform:scale(.95);}
 button:disabled{opacity:.4;pointer-events:none;}
 button.primary{background:linear-gradient(180deg,var(--accent2),var(--accent));color:#3a1a05;border:none;font-weight:700;box-shadow:0 4px 14px rgba(255,140,40,.35);}
 body.theme-candy button.primary{color:#fff;}
-#app{position:fixed;top:0;right:0;bottom:0;left:0;overflow:hidden;background:radial-gradient(ellipse at 50% 108%,var(--glow),transparent 62%),linear-gradient(180deg,var(--bg1),var(--bg2));transition:background .5s;}
+#app{position:fixed;top:0;right:0;bottom:0;left:0;width:100%;max-width:100vw;overflow:hidden;background:radial-gradient(ellipse at 50% 108%,var(--glow),transparent 62%),linear-gradient(180deg,var(--bg1),var(--bg2));transition:background .5s;}
 #bgfx{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;pointer-events:none;}
-.screen{position:absolute;top:0;right:0;bottom:0;left:0;display:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);}
+.screen{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;max-width:100vw;overflow:hidden;display:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);}
 .screen.active{display:flex;}
 
 /* ---------- 首页 ---------- */
@@ -67,60 +68,46 @@ body.theme-candy .home-title h1{background:linear-gradient(180deg,#ff8fb8,#d8457
   .big-btn{padding:11px;font-size:17px;}
 }
 
-/* ---------- 对局页：3D 模式下角色在 3D 场景中作为立牌站棋盘一侧，底部仅留紧凑气泡+视角栏；2D 降级模式保留 110px 原比例角落角色 ---------- */
-#game{flex-direction:column;z-index:2;}
+/* ---------- 对局页：严格 minmax(0,1fr) + min-width:0 锁死宽度（杜绝走棋记录/吃子撑宽导致棋盘右偏），左上角统一圆形头像 + 说话气泡 ---------- */
+#game{flex-direction:column;z-index:2;overflow:hidden;}
 .topbar{display:flex;align-items:center;gap:8px;padding:4px 8px;height:44px;flex:none;}
 .topbar button{padding:6px 11px;font-size:15px;border-radius:12px;}
-#modeLabel{flex:1;text-align:center;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#modeLabel{flex:1;min-width:0;text-align:center;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 #modeLabel small{display:block;font-weight:400;font-size:11px;color:var(--sub);}
-.game-body{flex:1;min-height:0;display:grid;grid-template-columns:1fr;grid-template-rows:auto 1fr auto auto auto;
-  grid-template-areas:"opp" "stage" "comp" "me" "panel";gap:4px;padding:0 6px 6px;}
-#seatOpp{grid-area:opp;} #stage{grid-area:stage;} #compRow{grid-area:comp;} #seatMe{grid-area:me;} .panel{grid-area:panel;}
+.game-body{flex:1;min-height:0;min-width:0;width:100%;max-width:100%;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:54px auto minmax(0,1fr) auto auto;
+  grid-template-areas:"comp" "opp" "stage" "me" "panel";gap:4px;padding:0 6px 6px;}
+#compRow{grid-area:comp;min-width:0;} #seatOpp{grid-area:opp;min-width:0;} #stage{grid-area:stage;min-width:0;} #seatMe{grid-area:me;min-width:0;} .panel{grid-area:panel;min-width:0;}
 
-/* 陪玩栏：2D 模式显示 110px 原比例角色图；3D 模式隐藏 2D 重复小图，只保留屏幕浮层气泡与视角按钮，让棋盘更大 */
-#compRow{position:relative;display:flex;align-items:flex-end;gap:8px;height:112px;padding:0 4px;flex:none;}
-#compRow.side-opp{flex-direction:row-reverse;}
-.comp-char-wrap{position:relative;width:81px;height:110px;aspect-ratio:323/440;flex:none;display:flex;align-items:flex-end;justify-content:center;}
-#stageCharCanvas{width:100%;height:100%;display:block;cursor:pointer;}
-.comp-side-tag{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);font-size:10px;background:rgba(20,10,16,.76);color:#ffdfad;padding:1px 6px;border-radius:8px;white-space:nowrap;pointer-events:none;}
-.comp-mid{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:6px;}
-#compRow.side-opp .comp-mid{align-items:flex-end;}
-.comp-controls{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;width:100%;}
-#compRow.side-opp .comp-controls{justify-content:flex-start;}
-.comp-controls button{padding:6px 10px;font-size:13px;font-weight:600;border-radius:11px;background:var(--panel);white-space:nowrap;}
+/* 左上角陪玩栏（3D 与 2D 统一）：左上角圆形头像 + 右侧说话气泡 + 最右视角按钮，固定高度不挡棋盘、不挡按钮 */
+#compRow{position:relative;display:flex;align-items:center;gap:8px;height:54px;padding:0 2px;flex:none;overflow:visible;z-index:6;}
+.comp-avatar-wrap{position:relative;width:50px;height:50px;flex:none;border-radius:50%;padding:2px;background:linear-gradient(135deg,var(--accent2),var(--accent));
+  box-shadow:0 3px 10px rgba(0,0,0,.34);cursor:pointer;transition:transform .15s, box-shadow .2s;}
+.comp-avatar-wrap:active{transform:scale(.93);}
+#compRow.side-opp .comp-avatar-wrap{background:linear-gradient(135deg,#ff9a8b,#e63e3e);box-shadow:0 0 12px rgba(255,90,80,.48);}
+#stageAvatar{width:100%;height:100%;border-radius:50%;display:block;background:radial-gradient(circle at 50% 35%,rgba(255,235,205,.32),rgba(42,24,38,.78));}
+.comp-side-tag{display:none;}
+.comp-mid{flex:1;min-width:0;height:100%;display:flex;align-items:center;justify-content:space-between;gap:6px;}
+.comp-controls{display:flex;gap:5px;flex:none;align-items:center;}
+.comp-controls button{padding:6px 9px;font-size:12px;font-weight:600;border-radius:11px;background:var(--panel);white-space:nowrap;}
 #btnRetry3D{display:none;background:linear-gradient(180deg,var(--accent2),var(--accent));color:#3a1a05;border:none;font-weight:700;}
 body.theme-candy #btnRetry3D{color:#fff;}
 #btnFlip{display:none;}
 
-/* 3D 模式下陪玩角色立牌在 3D 场景中，隐藏左下角 2D 小图，将控制条压缩成单行 */
-body.mode-3d #compRow{height:auto;min-height:38px;align-items:center;padding:0 2px;}
-body.mode-3d .comp-char-wrap{display:none;}
-body.mode-3d .comp-mid{height:auto;flex-direction:row;align-items:center;justify-content:space-between;gap:8px;}
-body.mode-3d #compRow.side-opp .comp-mid{flex-direction:row-reverse;}
-body.mode-3d .comp-controls{width:auto;flex:none;justify-content:flex-end;}
+/* 对局内角色说话气泡：紧邻左上角圆形头像右侧，绝不盖住棋盘与按钮 */
+#stageBubble{position:relative;flex:1;min-width:0;max-width:100%;margin:0;padding:5px 10px;font-size:13px;line-height:1.28;pointer-events:none;transform-origin:0 50%;}
+#stageBubble::after{left:-5px;top:50%;margin-top:-5px;bottom:auto;}
 
-/* 对局内角色说话气泡（屏幕浮层，绝不遮挡棋盘） */
-#stageBubble{position:relative;max-width:100%;margin:0;pointer-events:none;transform-origin:0 50%;}
-#compRow.side-opp #stageBubble{transform-origin:100% 50%;}
-#stageBubble::after{left:-5px;bottom:14px;}
-#compRow.side-opp #stageBubble::after{left:auto;right:-5px;bottom:14px;}
-body.mode-3d #stageBubble{flex:1;min-width:0;max-width:none;padding:6px 11px;font-size:13px;}
-body.mode-3d #stageBubble::after{display:none;}
-
-/* 横屏：棋盘在左占满高度，右侧依次为对手信息、陪玩气泡/角色、我方信息、操作面板 */
+/* 横屏：左上角圆形头像+气泡、左下大棋盘；右侧对手/我方/操作面板 */
 @media (orientation:landscape){
-  .game-body{grid-template-columns:1fr minmax(260px,36%);grid-template-rows:auto auto auto 1fr;
-    grid-template-areas:"stage opp" "stage comp" "stage me" "stage panel";gap:5px;padding:0 8px 6px;}
+  .game-body{grid-template-columns:minmax(0,1fr) minmax(250px,35%);grid-template-rows:52px auto auto minmax(0,1fr);
+    grid-template-areas:"comp opp" "stage opp" "stage me" "stage panel";gap:5px;padding:0 8px 6px;}
   .topbar{height:40px;padding:3px 10px;}
-  #compRow{height:110px;}
-  body.mode-3d #compRow{height:auto;min-height:42px;}
-  body.mode-3d .comp-mid{flex-direction:column;align-items:stretch;gap:5px;}
-  body.mode-3d #compRow.side-opp .comp-mid{flex-direction:column;align-items:stretch;}
-  body.mode-3d .comp-controls{justify-content:flex-end;}
+  #compRow{height:52px;}
+  .comp-avatar-wrap{width:46px;height:46px;}
 }
 
-#stage{position:relative;min-height:0;border-radius:16px;overflow:hidden;touch-action:none;background:rgba(0,0,0,.06);}
-#boardHost{position:absolute;top:0;right:0;bottom:0;left:0;}
+#stage{position:relative;min-height:0;min-width:0;width:100%;border-radius:16px;overflow:hidden;touch-action:none;background:rgba(0,0,0,.06);}
+#boardHost{position:absolute;top:0;right:0;bottom:0;left:0;overflow:hidden;}
 #boardHost canvas{display:block;width:100%;height:100%;touch-action:none;}
 #renderBadge{position:absolute;left:8px;top:8px;font-size:11px;color:var(--sub);background:var(--panel);padding:3px 8px;border-radius:10px;z-index:4;pointer-events:none;}
 #err3D{position:absolute;right:8px;top:8px;max-width:calc(100% - 116px);font-size:11px;line-height:1.35;color:#ffd9d9;background:rgba(110,20,20,.9);border:1px solid rgba(255,140,140,.42);
@@ -136,11 +123,11 @@ body.mode-3d #stageBubble::after{display:none;}
 .spinner{width:36px;height:36px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--accent);animation:spin 1s linear infinite;}
 @keyframes spin{to{transform:rotate(360deg);}}
 
-.seat{position:relative;display:flex;align-items:center;gap:8px;background:var(--panel);border-radius:14px;padding:5px 10px;min-height:44px;border:2px solid transparent;transition:border-color .25s, box-shadow .25s;}
+.seat{position:relative;display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;background:var(--panel);border-radius:14px;padding:5px 10px;min-height:44px;border:2px solid transparent;transition:border-color .25s, box-shadow .25s;}
 .seat.turn{border-color:var(--accent);box-shadow:0 0 14px rgba(255,160,60,.34);}
 .seat-icon{width:30px;height:30px;border-radius:50%;background:var(--btn);display:flex;align-items:center;justify-content:center;font-size:17px;flex:none;}
-.seat-info{flex:1;min-width:0;}
-.seat-name{display:flex;align-items:center;gap:6px;font-weight:700;font-size:15px;white-space:nowrap;}
+.seat-info{flex:1;min-width:0;overflow:hidden;}
+.seat-name{display:flex;align-items:center;gap:6px;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;}
 .seat-name .clr{width:14px;height:14px;border-radius:50%;border:1px solid rgba(0,0,0,.35);flex:none;}
 .clr.w{background:#f8ecd4;} .clr.b{background:#4a2a18;}
 .turn-badge{font-size:12px;font-weight:700;color:#3a1a05;background:var(--accent);padding:1px 8px;border-radius:10px;display:none;}
@@ -148,7 +135,7 @@ body.theme-candy .turn-badge{color:#fff;}
 .seat.turn .turn-badge{display:inline-block;}
 .online-dot{width:8px;height:8px;border-radius:50%;background:#888;display:none;}
 .online-dot.on{background:var(--good);} .online-dot.show{display:inline-block;}
-.captured{display:flex;flex-wrap:wrap;align-items:center;gap:0;min-height:18px;margin-top:1px;}
+.captured{display:flex;flex-wrap:wrap;align-items:center;gap:0;min-height:18px;margin-top:1px;max-width:100%;overflow:hidden;}
 .captured img{width:18px;height:18px;margin-right:-4px;}
 .captured .adv{margin-left:8px;font-size:12px;color:var(--accent2);font-weight:700;}
 
@@ -162,16 +149,16 @@ body.theme-candy .turn-badge{color:#fff;}
 .bubble.opp-shout::after{left:14px;top:-5px;}
 .bubble .who{display:block;font-size:11px;opacity:.68;font-weight:600;margin-bottom:1px;}
 
-.panel{display:flex;flex-direction:column;gap:5px;min-height:0;}
-#moveList{background:var(--panel);border-radius:12px;padding:7px 10px;font-size:14px;white-space:nowrap;overflow-x:auto;overflow-y:hidden;color:var(--sub);min-height:36px;
+.panel{display:flex;flex-direction:column;gap:5px;min-height:0;min-width:0;max-width:100%;overflow:hidden;}
+#moveList{background:var(--panel);border-radius:12px;padding:7px 10px;font-size:14px;white-space:nowrap;overflow-x:auto;overflow-y:hidden;color:var(--sub);min-height:36px;max-width:100%;min-width:0;
   -webkit-overflow-scrolling:touch;scrollbar-width:none;}
 #moveList::-webkit-scrollbar{display:none;}
 #moveList .mv{display:inline-block;margin-right:9px;} #moveList .mv b{color:var(--text);font-weight:600;margin-left:3px;}
 #moveList .mv .last{color:var(--accent);}
 @media (orientation:landscape){ #moveList{white-space:normal;overflow-y:auto;flex:1;min-height:36px;line-height:1.5;} }
-.actions{display:flex;gap:6px;}
-.actions button{flex:1;padding:11px 4px;font-size:15px;font-weight:600;border-radius:14px;}
-.chat-bar{display:none;gap:5px;overflow-x:auto;scrollbar-width:none;}
+.actions{display:flex;gap:6px;min-width:0;}
+.actions button{flex:1;min-width:0;padding:11px 4px;font-size:15px;font-weight:600;border-radius:14px;}
+.chat-bar{display:none;gap:5px;overflow-x:auto;scrollbar-width:none;max-width:100%;min-width:0;}
 .chat-bar::-webkit-scrollbar{display:none;}
 .chat-bar button{flex:none;padding:6px 10px;font-size:14px;border-radius:12px;white-space:nowrap;}
 body.mode-online .chat-bar{display:flex;}
@@ -248,6 +235,20 @@ input.code{width:100%;font-size:28px;letter-spacing:8px;text-align:center;paddin
       <button id="btnSettings">⚙️</button>
     </header>
     <div class="game-body">
+      <div id="compRow">
+        <div class="comp-avatar-wrap" id="stageAvatarWrap">
+          <canvas id="stageAvatar" width="128" height="128"></canvas>
+          <span class="comp-side-tag" id="compSideTag">站你这边</span>
+        </div>
+        <div class="comp-mid">
+          <div id="stageBubble" class="bubble"></div>
+          <div class="comp-controls">
+            <button id="btnRetry3D">🔄 重试加载 3D</button>
+            <button id="btnFlip">⇅ 翻转</button>
+            <button id="btnView">⟲ 回到默认视角</button>
+          </div>
+        </div>
+      </div>
       <div class="seat" id="seatOpp">
         <div class="seat-icon" id="oppIcon">🤖</div>
         <div class="seat-info">
@@ -264,20 +265,6 @@ input.code{width:100%;font-size:28px;letter-spacing:8px;text-align:center;paddin
         <div id="statusBanner">将军！</div>
         <div id="err3D"></div>
         <div id="loadingBoard"><div class="spinner"></div><div id="loadingText">正在加载 3D 棋盘（线路 1/3）…</div></div>
-      </div>
-      <div id="compRow">
-        <div class="comp-char-wrap">
-          <canvas id="stageCharCanvas" width="162" height="220"></canvas>
-          <span class="comp-side-tag" id="compSideTag">站你这边</span>
-        </div>
-        <div class="comp-mid">
-          <div id="stageBubble" class="bubble"></div>
-          <div class="comp-controls">
-            <button id="btnRetry3D">🔄 重试加载 3D</button>
-            <button id="btnFlip">⇅ 翻转视角</button>
-            <button id="btnView">⟲ 回到默认视角</button>
-          </div>
-        </div>
       </div>
       <div class="seat" id="seatMe">
         <div class="seat-icon" id="meIcon">♟️</div>
@@ -1420,25 +1407,43 @@ var Chars = (function () {
     ch.draw(c, t, st);
   }
 
-  // 离屏绘制（供 3D billboard 立牌纹理使用，固定 323x440 原始宽高比，脚底严格贴合底边 y=H）
-  function renderOffscreen(canvas, charId, t, st) {
-    var ch = get(charId), W = canvas.width, H = canvas.height;
+  // 圆形头像绘制（对局左上角专用，3D 与 2D 模式统一：秋棠裁原图头部、小橘猫/小雪人特写头部）
+  function renderAvatar(canvas, charId, t, st) {
+    var ch = get(charId), cw = canvas.clientWidth, chh = canvas.clientHeight;
+    if (!cw || !chh) return;
+    var W = Math.round(cw * DPR), H = Math.round(chh * DPR);
+    if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
     var c = canvas.getContext('2d');
-    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
-    if (ch.isImg) {
-      if (!qiutangReady) return false;
-      // 原图直接 1:1 绘满 323x440，避免重采样模糊；呼吸/跳动交由 3D 变换完成
-      c.drawImage(qiutangImg, 0, 0, W, H);
-      return true;
-    }
-    var box = ch.full;
-    var s = Math.min(W / box[2], H / box[3]);
-    var ox = (W - box[2] * s) / 2 - box[0] * s;
-    var oy = (H - box[3] * s) - box[1] * s;
-    c.setTransform(s, 0, 0, s, ox, oy);
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, W, H);
     st.update(t);
-    ch.draw(c, t, st);
-    return true;
+    c.save();
+    c.beginPath();
+    c.arc(W / 2, H / 2, Math.min(W, H) / 2, 0, Math.PI * 2);
+    c.clip();
+    // 暖色柔和头像底色
+    var bg = c.createRadialGradient(W * 0.5, H * 0.35, W * 0.08, W * 0.5, H * 0.5, W * 0.65);
+    if (charId === 'snow') { bg.addColorStop(0, '#36588c'); bg.addColorStop(1, '#192a4d'); }
+    else if (charId === 'cat') { bg.addColorStop(0, '#5a3524'); bg.addColorStop(1, '#2c1814'); }
+    else { bg.addColorStop(0, '#5a342a'); bg.addColorStop(1, '#261420'); }
+    c.fillStyle = bg;
+    c.fillRect(0, 0, W, H);
+    var bob = (st.bounce || 0) * (H * 0.035);
+    if (ch.isImg) {
+      if (qiutangReady) {
+        // 精准裁剪 323x440 原图头部区域 (91, 0, 146, 146)：完整保留呆毛、琥珀眼、小雀斑与向日葵发饰，正方形原比例不拉伸
+        c.drawImage(qiutangImg, 91, 0, 146, 146, 0, H * 0.02 - bob, W, H);
+      }
+    } else {
+      // 小橘猫头部 [14, 68, 72, 80]；小雪人头部 [18, 44, 64, 74]
+      var box = charId === 'cat' ? [14, 68, 72, 80] : [18, 44, 64, 74];
+      var s = Math.min(W / box[2], H / box[3]) * 0.96;
+      var ox = (W - box[2] * s) / 2 - box[0] * s;
+      var oy = (H - box[3] * s) / 2 - box[1] * s - bob;
+      c.setTransform(s, 0, 0, s, ox, oy);
+      ch.draw(c, t, st);
+    }
+    c.restore();
   }
 
   var recent = {};
@@ -1449,16 +1454,15 @@ var Chars = (function () {
     do { l = pick(pool); n++; } while (pool.length > 1 && l === last && n < 10);
     recent[key] = l; return l;
   }
-  return { LIST: LIST, get: get, render: render, renderOffscreen: renderOffscreen, onQiutangReady: onQiutangReady, State: State, line: line };
+  return { LIST: LIST, get: get, render: render, renderAvatar: renderAvatar, onQiutangReady: onQiutangReady, State: State, line: line };
 })();
 
 
-/* ===================== Three.js 3D 棋盘 + 立体棋子 + 3D 陪玩立牌（Billboard） ===================== */
+/* ===================== Three.js 3D 棋盘 + 立体棋子 ===================== */
 var Board3D = (function () {
   var E = ChessEngine;
   var TABLE_Y = -0.365;
-  var STANDEE_H = 4.15;
-  var STANDEE_W = STANDEE_H * (323 / 440);
+  var CAM_TARGET_Y = 0.08;
   var THEME_BG_HEX = { wood: 0x221426, marble: 0x2f333e, candy: 0xffdceb, star: 0x0b1236 };
 
   // 预构建各棋子几何体（LatheGeometry 车床旋转 + 马头 ExtrudeGeometry 鬃毛造型）
@@ -1599,51 +1603,26 @@ var Board3D = (function () {
     throw new Error('所有 WebGL 渲染路径均失败 (THREE r' + (THREE.REVISION || '?') + ', webgl2=' + (hasGL2 ? '是' : '否') + ', webgl1=' + (hasGL1 ? '是' : '否') + '): ' + attempts.join(' | '));
   }
 
-  function makeShadowDiscTex() {
-    var cv = document.createElement('canvas'); cv.width = cv.height = 128;
-    var c = cv.getContext('2d');
-    var g = c.createRadialGradient(64, 64, 6, 64, 64, 60);
-    g.addColorStop(0, 'rgba(10,5,12,0.52)');
-    g.addColorStop(0.55, 'rgba(10,5,12,0.22)');
-    g.addColorStop(1, 'rgba(10,5,12,0)');
-    c.fillStyle = g;
-    c.fillRect(0, 0, 128, 128);
-    var tex = new THREE.CanvasTexture(cv);
-    tex.generateMipmaps = false;
-    tex.minFilter = THREE.LinearFilter;
-    tex.magFilter = THREE.LinearFilter;
-    return tex;
-  }
-
   function sqToXZ(sq64) { return { x: (sq64 & 7) - 3.5, z: 3.5 - (sq64 >> 3) }; }
 
-  // 围绕棋盘外缘的安全路径坐标（保证与 ±4.56 边框始终保持 >= 0.85 距离，切边移动绝不穿棋子）
-  function perimeterXZ(theta) {
-    var ct = Math.cos(theta), st = Math.sin(theta);
-    var m = Math.max(Math.abs(ct), Math.abs(st), 0.001);
-    var half = 5.45;
-    return { x: (ct / m) * half, z: (st / m) * half };
-  }
-
-  function Board3D(host, onTap, onCharTap) {
+  function Board3D(host, onTap) {
     this.host = host;
     this.onTap = onTap;
-    this.onCharTap = onCharTap || null;
     this.is3D = true;
     this.styleId = Settings.board;
     this.pieceStyle = Settings.piece;
-    this.charId = Settings.character;
     this.viewColor = E.WHITE;
-    this.standeeSideColor = E.WHITE;
     this.selSq = -1;
     this.checkSq = -1;
     this.lastFrom = -1; this.lastTo = -1;
     this.hintFrom = -1; this.hintTo = -1;
     this.board64 = new Array(64).fill(0);
     this.pieceMeshes = new Array(64).fill(null);
-    this.anims = []; // 移动/缩小动画
-    this._texCache = {}; // 实例独立纹理缓存，重试或重建绝不复用已销毁上下文纹理
+    this.anims = []; // 移动/缩小动画（绝不修改相机位置与注视点）
+    this._texCache = {};
     this._disposed = false;
+    this._lastW = 0;
+    this._lastH = 0;
 
     var created = createRenderer(host);
     this.renderer = created.renderer;
@@ -1681,7 +1660,8 @@ var Board3D = (function () {
     this.renderer.domElement.addEventListener('webglcontextrestored', this._onCtxRestored, false);
 
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(41, 1, 0.5, 120);
+    this.camera = new THREE.PerspectiveCamera(38, 1, 0.5, 120);
+    this.camTarget = new THREE.Vector3(0, CAM_TARGET_Y, 0);
     this.ray = new THREE.Raycaster();
 
     // 灯光：柔和暖冬环境光 + 主光柔和阴影 + 补光
@@ -1703,7 +1683,7 @@ var Board3D = (function () {
     this.fillLight.position.set(-8, 9, -7);
     this.scene.add(this.fillLight);
 
-    // 地面阴影接收面（与棋盘底面同高）
+    // 地面阴影接收面
     this.ground = new THREE.Mesh(new THREE.PlaneGeometry(36, 36), new THREE.ShadowMaterial({ opacity: 0.34 }));
     this.ground.rotation.x = -Math.PI / 2; this.ground.position.y = TABLE_Y - 0.005; this.ground.receiveShadow = true;
     this.scene.add(this.ground);
@@ -1716,7 +1696,6 @@ var Board3D = (function () {
     var baseBox = new THREE.Mesh(new THREE.BoxGeometry(9.12, 0.36, 9.12), this.frameMat);
     baseBox.position.y = -0.185; baseBox.castShadow = true; baseBox.receiveShadow = true;
     this.boardGroup.add(baseBox);
-    // 边框饰线
     var trimGeoH = new THREE.BoxGeometry(9.18, 0.05, 0.07), trimGeoV = new THREE.BoxGeometry(0.07, 0.05, 9.18);
     [[0, 4.54, trimGeoH], [0, -4.54, trimGeoH], [4.54, 0, trimGeoV], [-4.54, 0, trimGeoV]].forEach(function (t) {
       var m = new THREE.Mesh(t[2], this.edgeMat); m.position.set(t[0], 0.01, t[1]); this.boardGroup.add(m);
@@ -1784,18 +1763,14 @@ var Board3D = (function () {
     this.scene.add(this.piecesGroup);
     this.pieceMats = this._makePieceMats(this.pieceStyle);
 
-    // 3D 陪玩角色 Billboard 立牌（站在棋盘一侧，脚底贴合桌面高度 TABLE_Y = -0.365，永远面朝相机，随场景一起旋转）
-    this._initStandee();
-
-    // 相机轨道参数（默认斜上方 45 度）
+    // 相机轨道参数（始终严格围绕棋盘正中心 (0, 0.08, 0)，默认斜上方 45 度）
     this.az = 0; this.taz = 0;
     this.pol = Math.PI / 4; this.tpol = Math.PI / 4;
-    this.dist = 18; this.tdist = 18; this.baseDist = 18;
-    this.lookX = 0.42; this.lookZ = -0.18;
+    this.dist = 15.5; this.tdist = 15.5; this.baseDist = 15.5;
 
     this.setBoardStyle(this.styleId);
-    this.setCharacter(this.charId);
     this.resize();
+    this._applyCamera();
     this._bindInput();
   }
 
@@ -2005,150 +1980,57 @@ var Board3D = (function () {
     return g;
   };
 
-  /* ---------- 3D 陪玩角色 Billboard 立牌 ---------- */
-  P._initStandee = function () {
-    this.standeeState = new Chars.State();
-    this.standeeCanvas = document.createElement('canvas');
-    this.standeeCanvas.width = 323;
-    this.standeeCanvas.height = 440;
-    this.standeeTex = new THREE.CanvasTexture(this.standeeCanvas);
-    // 非 2 的幂次纹理：关闭 mipmap + ClampToEdge，保证 WebGL1 与 WebGL2 全部零警告、像素锐利
-    this.standeeTex.generateMipmaps = false;
-    this.standeeTex.minFilter = THREE.LinearFilter;
-    this.standeeTex.magFilter = THREE.LinearFilter;
-    this.standeeTex.wrapS = THREE.ClampToEdgeWrapping;
-    this.standeeTex.wrapT = THREE.ClampToEdgeWrapping;
-    setTexColorSpace(this.standeeTex);
-
-    this.standeeGroup = new THREE.Group();
-    this.standeeGroup.position.set(5.45, TABLE_Y, -3.57);
-    this.scene.add(this.standeeGroup);
-
-    // 脚底桌面接触阴影圆盘（让立牌牢牢踩在桌面上）
-    this.standeeShadowTex = makeShadowDiscTex();
-    var shMat = new THREE.MeshBasicMaterial({ map: this.standeeShadowTex, transparent: true, depthWrite: false });
-    this.standeeShadow = new THREE.Mesh(new THREE.PlaneGeometry(2.15, 2.15), shMat);
-    this.standeeShadow.rotation.x = -Math.PI / 2;
-    this.standeeShadow.position.y = 0.008;
-    this.standeeGroup.add(this.standeeShadow);
-
-    // 立牌朝向节点（绕 Y 轴始终朝向相机）+ 呼吸缩放节点（锚点在脚底 y=0，呼吸不漂浮不穿桌）
-    this.standeePivot = new THREE.Group();
-    this.standeeGroup.add(this.standeePivot);
-    this.standeeScale = new THREE.Group();
-    this.standeePivot.add(this.standeeScale);
-
-    var stMat = new THREE.MeshBasicMaterial({
-      map: this.standeeTex,
-      transparent: true,
-      alphaTest: 0.02,
-      depthTest: true,
-      depthWrite: false,
-      side: THREE.DoubleSide
-    });
-    this.standeeMesh = new THREE.Mesh(new THREE.PlaneGeometry(STANDEE_W, STANDEE_H), stMat);
-    this.standeeMesh.position.y = STANDEE_H / 2;
-    this.standeeMesh.renderOrder = 2;
-    this.standeeScale.add(this.standeeMesh);
-
-    this.standeeTheta = -0.58;
-    this.standeeTargetTheta = -0.58;
-    this._standeeStaticDrawn = false;
-    this._lastStandeeDrawMs = 0;
-
-    var self = this;
-    Chars.onQiutangReady(function () {
-      if (self._disposed) return;
-      if (self.charId === 'qiutang') {
-        self._standeeStaticDrawn = false;
-        self._refreshStandeeTex(performance.now() / 1000, true);
-      }
-    });
-  };
-
-  P._targetThetaFor = function (viewColor, sideColor) {
-    // 玩家视角右后侧为主位（完全在棋盘外侧且留足屏幕边距），切到对面阵营时滑到棋盘左后侧
-    var isMySide = (sideColor === viewColor);
-    if (viewColor === E.WHITE) {
-      return isMySide ? -0.58 : (-Math.PI + 0.58);
-    } else {
-      return isMySide ? (Math.PI - 0.58) : 0.58;
-    }
-  };
-
-  P._refreshStandeeTex = function (t, force) {
-    var ch = Chars.get(this.charId);
-    if (ch.isImg) {
-      if (!force && this._standeeStaticDrawn) return;
-      if (Chars.renderOffscreen(this.standeeCanvas, this.charId, t, this.standeeState)) {
-        this.standeeTex.needsUpdate = true;
-        this._standeeStaticDrawn = true;
-      }
-      return;
-    }
-    var now = performance.now();
-    if (!force && now - this._lastStandeeDrawMs < 75) return;
-    this._lastStandeeDrawMs = now;
-    if (Chars.renderOffscreen(this.standeeCanvas, this.charId, t, this.standeeState)) {
-      this.standeeTex.needsUpdate = true;
-    }
-  };
-
-  P.setCharacter = function (charId) {
-    this.charId = charId || Settings.character;
-    this._standeeStaticDrawn = false;
-    this._lastStandeeDrawMs = 0;
-    this._refreshStandeeTex(performance.now() / 1000, true);
-  };
-
-  P.setStandeeSide = function (sideColor, instant) {
-    if (sideColor === undefined) return;
-    this.standeeSideColor = sideColor;
-    var tgt = this._targetThetaFor(this.viewColor, sideColor);
-    // 沿棋盘后方绕行，绝不横穿棋盘中央
-    var diff = ((tgt - this.standeeTheta + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-    this.standeeTargetTheta = this.standeeTheta + diff;
-    if (instant) {
-      this.standeeTheta = this.standeeTargetTheta;
-      var xz = perimeterXZ(this.standeeTheta);
-      this.standeeGroup.position.set(xz.x, TABLE_Y, xz.z);
-      this.lookX = xz.x * 0.08;
-      this.lookZ = xz.z * 0.06;
-    }
-  };
-
-  P.speakStandee = function (mood, dur) {
-    this.standeeState.say(performance.now() / 1000, mood || 'idle', dur || 1.4);
-  };
-
   P.disableShadows = function () {
     try { this.renderer.shadowMap.enabled = false; } catch (e) { }
     if (this.dirLight) this.dirLight.castShadow = false;
     if (this.ground) this.ground.visible = false;
   };
 
+  P._hostSize = function () {
+    var vw = window.innerWidth || 360, vh = window.innerHeight || 640;
+    var rect = this.host.getBoundingClientRect ? this.host.getBoundingClientRect() : null;
+    var rw = rect && rect.width ? Math.round(rect.width) : (this.host.clientWidth || 360);
+    var rh = rect && rect.height ? Math.round(rect.height) : (this.host.clientHeight || 420);
+    return { w: Math.max(1, Math.min(vw, rw)), h: Math.max(1, Math.min(vh, rh)) };
+  };
+
   P._computeBaseDist = function () {
-    var w = this.host.clientWidth || 360, h = this.host.clientHeight || 420;
+    var sz = this._hostSize(), w = sz.w, h = sz.h;
     var aspect = w / Math.max(1, h);
     var tanHalfV = Math.tan((this.camera.fov * Math.PI / 180) / 2);
     var tanHalfH = tanHalfV * aspect;
-    // 精确保证棋盘与侧面 3D 角色立牌在竖屏与横屏默认 45° 视角下左右两侧均完整入画不裁切
-    var distBoardW = (4.68 + 0.48) / tanHalfH + 3.22;
-    var distBoardH = 4.35 / tanHalfV + 1.9;
-    var stHalfW = STANDEE_W * 0.54;
-    var distStW = (5.45 - 0.43 + stHalfW) / (tanHalfH * 0.94) - 1.95;
-    var distStH = (TABLE_Y + STANDEE_H + 1.45) / (tanHalfV * 0.92) + 1.8;
-    this.baseDist = Math.min(26.8, Math.max(12.2, distBoardW, distBoardH, distStW, distStH));
+    // 棋盘居中（注视点永久锁定 (0, 0.08, 0)），前缘宽 9.12 占满屏幕约 94% 宽度且纵向不裁切
+    var distForW = 4.68 / tanHalfH + 3.22;
+    var distForH = 4.15 / tanHalfV + 1.85;
+    this.baseDist = Math.min(25, Math.max(11.6, Math.max(distForW, distForH)));
+  };
+
+  P._applyCamera = function () {
+    var sinP = Math.sin(this.pol), cosP = Math.cos(this.pol);
+    this.camTarget.set(0, CAM_TARGET_Y, 0);
+    this.camera.up.set(0, 1, 0);
+    this.camera.position.set(
+      Math.sin(this.az) * sinP * this.dist,
+      CAM_TARGET_Y + cosP * this.dist,
+      Math.cos(this.az) * sinP * this.dist
+    );
+    this.camera.lookAt(0, CAM_TARGET_Y, 0);
   };
 
   P.resize = function () {
-    var w = this.host.clientWidth || 360, h = this.host.clientHeight || 420;
+    var sz = this._hostSize(), w = sz.w, h = sz.h;
+    this._lastW = w;
+    this._lastH = h;
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / Math.max(1, h);
     this.camera.updateProjectionMatrix();
     var oldBase = this.baseDist;
     this._computeBaseDist();
-    if (Math.abs(this.tdist - oldBase) < 1.5) { this.tdist = this.baseDist; this.dist = this.baseDist; }
+    if (!oldBase || Math.abs(this.tdist - oldBase) < 0.8) {
+      this.tdist = this.baseDist;
+      this.dist = this.baseDist;
+    }
+    this._applyCamera();
   };
 
   P.setBoardStyle = function (styleId) {
@@ -2180,6 +2062,10 @@ var Board3D = (function () {
     this.syncPosition(this.board64.slice());
   };
 
+  P.setCharacter = function () { };
+  P.setStandeeSide = function () { };
+  P.speakStandee = function () { };
+
   P.syncPosition = function (arr64) {
     this.anims.forEach(function (a) { if (a.type === 'cap' && a.mesh.parent) a.mesh.parent.remove(a.mesh); });
     this.anims = [];
@@ -2201,12 +2087,14 @@ var Board3D = (function () {
   P.animateMove = function (m, newPiece, rookFrom64, rookTo64, capSq64) {
     var from64 = E.to64(m.from), to64 = E.to64(m.to);
     var now = performance.now();
+    // 记录吃子前相机轨道状态，保证吃子动画期间与结束时相机位置、角度、注视点分毫不差
+    var camSnap = { az: this.az, taz: this.taz, pol: this.pol, tpol: this.tpol, dist: this.dist, tdist: this.tdist };
     if (capSq64 >= 0 && this.pieceMeshes[capSq64]) {
       var capMesh = this.pieceMeshes[capSq64];
       delete capMesh.userData.sq64;
       this.pieceMeshes[capSq64] = null;
       this.board64[capSq64] = 0;
-      this.anims.push({ type: 'cap', mesh: capMesh, start: now, dur: 260 });
+      this.anims.push({ type: 'cap', mesh: capMesh, start: now, dur: 260, camSnap: camSnap });
     }
     var moving = this.pieceMeshes[from64];
     this.pieceMeshes[from64] = null;
@@ -2312,26 +2200,43 @@ var Board3D = (function () {
 
   P.setOrientation = function (color, instant) {
     this.viewColor = color;
+    this._computeBaseDist();
+    this.camTarget.set(0, CAM_TARGET_Y, 0);
     var target = color === E.WHITE ? 0 : Math.PI;
+    var normAz = ((this.az + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+    this.az = normAz;
     var diff = ((target - this.az + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
     this.taz = this.az + diff;
     this.tpol = Math.PI / 4;
     this.tdist = this.baseDist;
-    if (instant) { this.az = this.taz; this.pol = this.tpol; this.dist = this.tdist; }
-    this.setStandeeSide(this.standeeSideColor, instant);
     if (instant) {
-      this.lookX = this.standeeGroup.position.x * 0.075;
-      this.lookZ = this.standeeGroup.position.z * 0.06;
+      this.az = target;
+      this.taz = target;
+      this.pol = this.tpol;
+      this.dist = this.tdist;
+      this._applyCamera();
     }
   };
 
-  P.resetView = function () { this.setOrientation(this.viewColor, false); };
+  // 强制重置相机位置、注视点、仰角、FOV 与缩放距离，彻底消除任何偏移并立即重绘
+  P.resetView = function () {
+    this.camera.fov = 38;
+    this.resize();
+    var target = this.viewColor === E.WHITE ? 0 : Math.PI;
+    this.az = target;
+    this.taz = target;
+    this.pol = Math.PI / 4;
+    this.tpol = Math.PI / 4;
+    this.dist = this.baseDist;
+    this.tdist = this.baseDist;
+    this._applyCamera();
+    this.renderer.render(this.scene, this.camera);
+  };
 
   P._pick = function (clientX, clientY) {
     var rect = this.renderer.domElement.getBoundingClientRect();
     var ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
     this.ray.setFromCamera(ndc, this.camera);
-    // 1. 优先检测棋子
     var pHits = this.ray.intersectObjects(this.piecesGroup.children, true);
     if (pHits.length) {
       var o = pHits[0].object;
@@ -2341,16 +2246,9 @@ var Board3D = (function () {
         return;
       }
     }
-    // 2. 检测棋盘格子
     var tHits = this.ray.intersectObjects(this.tiles, false);
     if (tHits.length) {
       if (this.onTap) this.onTap(tHits[0].object.userData.sq64);
-      return;
-    }
-    // 3. 点到 3D 陪玩立牌时触发互动台词
-    if (this.standeeMesh && this.onCharTap) {
-      var cHits = this.ray.intersectObject(this.standeeMesh, false);
-      if (cHits.length) this.onCharTap();
     }
   };
 
@@ -2375,7 +2273,7 @@ var Board3D = (function () {
       if (e.touches.length >= 2) {
         var nd = dist2(e.touches[0], e.touches[1]);
         if (pDist > 10 && nd > 10) {
-          self.tdist = Math.min(30, Math.max(9.5, self.tdist * (pDist / nd)));
+          self.tdist = Math.min(28, Math.max(9.5, self.tdist * (pDist / nd)));
         }
         pDist = nd; pinch = true; moved = true; return;
       }
@@ -2420,7 +2318,7 @@ var Board3D = (function () {
     };
     this._onWheel = function (e) {
       e.preventDefault();
-      self.tdist = Math.min(30, Math.max(9.5, self.tdist * (e.deltaY > 0 ? 1.08 : 0.92)));
+      self.tdist = Math.min(28, Math.max(9.5, self.tdist * (e.deltaY > 0 ? 1.08 : 0.92)));
     };
 
     el.addEventListener('touchstart', this._onTouchStart, { passive: false });
@@ -2434,36 +2332,20 @@ var Board3D = (function () {
   };
 
   P.renderFrame = function (t) {
-    // 陪玩立牌沿棋盘外缘平滑切换阵营位置
-    this.standeeTheta += (this.standeeTargetTheta - this.standeeTheta) * 0.1;
-    var sp = perimeterXZ(this.standeeTheta);
-    this.standeeGroup.position.set(sp.x, TABLE_Y, sp.z);
+    // 若容器尺寸发生变化（如横竖屏或地址栏显隐），自动同步画布尺寸且绝不偏移相机注视点
+    var sz = this._hostSize(), cw = sz.w, ch = sz.h;
+    if (cw > 0 && ch > 0 && (cw !== this._lastW || ch !== this._lastH)) {
+      this.resize();
+    }
 
-    // 相机平滑插值（轻微偏向立牌所在侧以兼顾棋盘与立牌完整构图）
-    var targetLX = sp.x * 0.075, targetLZ = sp.z * 0.06;
-    this.lookX += (targetLX - this.lookX) * 0.08;
-    this.lookZ += (targetLZ - this.lookZ) * 0.08;
-    this.az += (this.taz - this.az) * 0.14;
-    this.pol += (this.tpol - this.pol) * 0.14;
-    this.dist += (this.tdist - this.dist) * 0.14;
-    var sinP = Math.sin(this.pol), cosP = Math.cos(this.pol);
-    this.camera.position.set(
-      this.lookX + Math.sin(this.az) * sinP * this.dist,
-      0.28 + cosP * this.dist,
-      this.lookZ + Math.cos(this.az) * sinP * this.dist
-    );
-    this.camera.lookAt(this.lookX, 0.28, this.lookZ);
-
-    // 3D Billboard 立牌：绕 Y 轴永远正面朝向相机，脚底稳稳落在桌面高度，附柔和呼吸/说话跳动
-    this.standeeState.update(t);
-    this._refreshStandeeTex(t, false);
-    this.standeePivot.rotation.y = Math.atan2(
-      this.camera.position.x - this.standeeGroup.position.x,
-      this.camera.position.z - this.standeeGroup.position.z
-    );
-    var breathe = Math.sin(t * 1.9);
-    this.standeeScale.scale.set(1, 1 + breathe * 0.012, 1);
-    this.standeePivot.position.y = (this.standeeState.bounce || 0) * 0.22;
+    // 相机平滑插值，始终围绕固定中心点 camTarget (0, 0.08, 0)
+    if (Math.abs(this.taz - this.az) < 0.0005) this.az = this.taz;
+    else this.az += (this.taz - this.az) * 0.16;
+    if (Math.abs(this.tpol - this.pol) < 0.0005) this.pol = this.tpol;
+    else this.pol += (this.tpol - this.pol) * 0.16;
+    if (Math.abs(this.tdist - this.dist) < 0.002) this.dist = this.tdist;
+    else this.dist += (this.tdist - this.dist) * 0.16;
+    this._applyCamera();
 
     // 选中棋子微微浮起动画
     for (var i = 0; i < 64; i++) {
@@ -2494,8 +2376,12 @@ var Board3D = (function () {
         a.mesh.position.y = e * 0.35;
       }
       if (u >= 1) {
-        if (a.type === 'cap' && a.mesh.parent) a.mesh.parent.remove(a.mesh);
-        else if (a.type === 'move') { a.mesh.position.set(a.tx, 0, a.tz); }
+        if (a.type === 'cap') {
+          if (a.mesh.parent) a.mesh.parent.remove(a.mesh);
+          this._applyCamera();
+        } else if (a.type === 'move') {
+          a.mesh.position.set(a.tx, 0, a.tz);
+        }
         this.anims.splice(ai, 1);
       }
     }
@@ -2528,8 +2414,6 @@ var Board3D = (function () {
     try {
       Object.keys(this._texCache).forEach(function (k) { if (this._texCache[k]) this._texCache[k].dispose(); }, this);
       this._texCache = {};
-      if (this.standeeTex) this.standeeTex.dispose();
-      if (this.standeeShadowTex) this.standeeShadowTex.dispose();
       this.coordMeshes.forEach(function (m) { if (m.material.map) m.material.map.dispose(); });
       if (this.renderer) this.renderer.dispose();
       if (el) { el.width = 1; el.height = 1; if (el.parentNode) el.parentNode.removeChild(el); }
@@ -3096,8 +2980,10 @@ var App = (function () {
   function setCompanionSide(sideColor, instant) {
     if (sideColor === undefined) return;
     var isOpp = state.mode === 'pvp' ? (sideColor === E.BLACK) : (sideColor !== state.myColor);
+    state.compOpp = isOpp;
     $('compRow').classList.toggle('side-opp', isOpp);
-    $('compSideTag').textContent = state.mode === 'pvp' ? (isOpp ? '黑方侧' : '白方侧') : (isOpp ? '站对面那边' : '站你这边');
+    var tag = state.mode === 'pvp' ? (isOpp ? '黑方侧' : '白方侧') : (isOpp ? '站对面那边' : '站你这边');
+    if ($('compSideTag')) $('compSideTag').textContent = tag;
     if (state.board && state.board.setStandeeSide) state.board.setStandeeSide(sideColor, !!instant);
   }
 
@@ -3107,10 +2993,10 @@ var App = (function () {
     if (!text) return;
     if (opts.sideColor !== undefined) setCompanionSide(opts.sideColor);
     state.stageCharSt.say(performance.now() / 1000, opts.mood || 'idle', 1.5);
-    if (state.board && state.board.speakStandee) state.board.speakStandee(opts.mood || 'idle', 1.5);
     var b = $('stageBubble');
     var ch = Chars.get(Settings.character);
-    b.innerHTML = '<span class="who">' + ch.name + '</span>' + escapeHtml(text);
+    var sideNote = state.compOpp ? (state.mode === 'pvp' ? ' · 黑方侧' : ' · 站对面那边') : '';
+    b.innerHTML = '<span class="who">' + ch.name + sideNote + '</span>' + escapeHtml(text);
     b.className = 'bubble show' + (opts.taunt ? ' taunt' : '');
     state.stageBubbleEnd = performance.now() + 3000;
   }
@@ -3272,10 +3158,7 @@ var App = (function () {
         if (state.board) { state.board.destroy(); state.board = null; }
         // 先切到 mode-3d 布局再测量 #stage 完整高度，避免立牌区被旧高度压缩
         updateBoardModeUI(true);
-        b3d = new Board3D(host, onSquareTap, function () {
-          Sound.play('pop');
-          sayCompanion('idle', { mood: 'happy' });
-        });
+        b3d = new Board3D(host, onSquareTap);
         state.board = b3d;
         $('loadingBoard').classList.remove('show');
         state.board.resize();
@@ -3428,7 +3311,7 @@ var App = (function () {
     $('meIcon').textContent = '👤';
     $('meName').textContent = '白方';
     $('oppDot').classList.remove('show', 'on');
-    $('btnFlip').style.display = '';
+    $('btnFlip').style.display = 'inline-block';
     setupActionButtons();
     closeModal('mResult');
     showScreen('game');
@@ -4229,9 +4112,7 @@ var App = (function () {
           }
         }
       }
-      if (!state.board || !state.board.is3D) {
-        Chars.render($('stageCharCanvas'), Settings.character, t, state.stageCharSt, 'full');
-      }
+      Chars.renderAvatar($('stageAvatar'), Settings.character, t, state.stageCharSt);
       if (state.stageBubbleEnd && nowMs > state.stageBubbleEnd) {
         $('stageBubble').classList.remove('show'); state.stageBubbleEnd = 0;
       }
@@ -4249,7 +4130,7 @@ var App = (function () {
   function bindEvents() {
     // 首页入口
     $('heroCanvas').onclick = function () { Sound.play('pop'); showHeroBubble(Chars.line(Settings.character, 'greet')); };
-    $('stageCharCanvas').onclick = function () { Sound.play('pop'); sayCompanion('idle', { mood: 'happy' }); };
+    $('stageAvatarWrap').onclick = function () { Sound.play('pop'); sayCompanion('idle', { mood: 'happy' }); };
     $('btnAI').onclick = function () {
       Sound.play('select');
       refreshAISetup();
