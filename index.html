@@ -1,0 +1,3282 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="《昆山冬夜小橘猫》——戴着红围巾的 Q 版小橘猫，在冬夜昆山屋顶跳跃奔跑、收集星星与热奶茶的治愈跑酷小游戏。" />
+  <title>昆山冬夜小橘猫</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b152c'/%3E%3Cpath d='M16 26L14 11L27 19' fill='%23f59b42' stroke='%233a2314' stroke-width='2.5'/%3E%3Cpath d='M48 26L50 11L37 19' fill='%23f59b42' stroke='%233a2314' stroke-width='2.5'/%3E%3Cellipse cx='32' cy='34' rx='19' ry='16' fill='%23f59b42' stroke='%233a2314' stroke-width='2.5'/%3E%3Cellipse cx='32' cy='39' rx='11' ry='8' fill='%23fff3e0'/%3E%3Ccircle cx='24.5' cy='33' r='2.8' fill='%232b1b12'/%3E%3Ccircle cx='39.5' cy='33' r='2.8' fill='%232b1b12'/%3E%3Cpath d='M16 46C22 50 42 50 48 46L46 53C38 56 26 56 18 53Z' fill='%23e63946'/%3E%3C/svg%3E" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
+      background: #0b152c;
+      color: #f6f8ff;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    }
+
+    #app {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b152c;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    /* HUD 顶栏 */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      padding: calc(env(safe-area-inset-top, 0px) + 10px)
+               calc(env(safe-area-inset-right, 0px) + 12px)
+               8px
+               calc(env(safe-area-inset-left, 0px) + 12px);
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    #hud.hidden {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: nowrap;
+      pointer-events: none;
+    }
+
+    .hud-left {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(11, 21, 44, 0.68);
+      border: 1px solid rgba(255, 245, 220, 0.16);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 4px 14px rgba(4, 10, 24, 0.35);
+      pointer-events: auto;
+    }
+
+    /* 生命值 */
+    #heartsDisplay {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-height: 22px;
+    }
+
+    .heart-icon {
+      width: 20px;
+      height: 20px;
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.22s ease;
+    }
+
+    .heart-icon.empty {
+      opacity: 0.26;
+      transform: scale(0.86);
+    }
+
+    .heart-icon.pulse {
+      animation: heartPop 0.38s ease;
+    }
+
+    @keyframes heartPop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.36); }
+      100% { transform: scale(1); }
+    }
+
+    /* 连击显示 */
+    #comboPill {
+      padding: 4px 10px;
+      background: rgba(235, 166, 52, 0.2);
+      border: 1px solid rgba(255, 213, 79, 0.45);
+      color: #ffe082;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      opacity: 0;
+      transform: translateY(-4px) scale(0.92);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      pointer-events: none;
+    }
+
+    #comboPill.active {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    #comboBarWrap {
+      width: 38px;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.18);
+      overflow: hidden;
+    }
+
+    #comboBarFill {
+      width: 100%;
+      height: 100%;
+      background: #ffd54f;
+      border-radius: 99px;
+      transform-origin: left center;
+    }
+
+    /* 分数区 */
+    .score-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 5px 14px;
+      min-width: 108px;
+      gap: 1px;
+    }
+
+    .score-main {
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+      color: #fff8e7;
+      text-shadow: 0 1px 6px rgba(255, 213, 79, 0.35);
+      transition: transform 0.12s ease;
+    }
+
+    .score-main.bump {
+      transform: scale(1.14);
+    }
+
+    .score-best {
+      font-size: 11px;
+      font-weight: 600;
+      color: #b7c8e8;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* 控制按钮 */
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 245, 220, 0.2);
+      background: rgba(15, 28, 56, 0.78);
+      color: #f6f8ff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 4px 12px rgba(4, 10, 24, 0.35);
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+      padding: 0;
+      touch-action: manipulation;
+    }
+
+    .icon-btn:hover {
+      background: rgba(29, 50, 92, 0.88);
+      border-color: rgba(255, 224, 138, 0.45);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    .icon-btn svg {
+      width: 21px;
+      height: 21px;
+      display: block;
+    }
+
+    /* 弹窗遮罩 */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(env(safe-area-inset-top, 0px) + 16px)
+               calc(env(safe-area-inset-right, 0px) + 16px)
+               calc(env(safe-area-inset-bottom, 0px) + 16px)
+               calc(env(safe-area-inset-left, 0px) + 16px);
+      background: rgba(7, 14, 30, 0.56);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      opacity: 1;
+      transition: opacity 0.22s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 390px;
+      max-height: 100%;
+      overflow-y: auto;
+      padding: 22px 22px 20px;
+      border-radius: 24px;
+      background: linear-gradient(180deg, rgba(21, 36, 68, 0.94) 0%, rgba(13, 24, 48, 0.96) 100%);
+      border: 1px solid rgba(255, 232, 185, 0.22);
+      box-shadow: 0 20px 50px rgba(3, 8, 22, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      text-align: center;
+      touch-action: pan-y;
+    }
+
+    .title-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .cat-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 64px;
+      height: 64px;
+      border-radius: 20px;
+      background: rgba(255, 213, 79, 0.12);
+      border: 1px solid rgba(255, 213, 79, 0.26);
+      margin-bottom: 2px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: #fff7e2;
+      text-shadow: 0 2px 12px rgba(245, 155, 66, 0.32);
+    }
+
+    h2 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      font-weight: 800;
+      color: #fff7e2;
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #c2d2ee;
+    }
+
+    .best-banner {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0 0 14px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(255, 213, 79, 0.14);
+      border: 1px solid rgba(255, 213, 79, 0.3);
+      color: #ffe082;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+
+    .guide-item {
+      padding: 9px 6px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .guide-key {
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffe08a;
+      margin-bottom: 3px;
+    }
+
+    .guide-desc {
+      font-size: 12px;
+      color: #cbd8f0;
+      line-height: 1.3;
+    }
+
+    .legend-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      margin-bottom: 18px;
+      font-size: 12px;
+      color: #c7d6ef;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .dot-star { background: #ffd54f; box-shadow: 0 0 6px #ffd54f; }
+    .dot-tea { background: #e3a36d; box-shadow: 0 0 6px rgba(227, 163, 109, 0.8); }
+    .dot-hazard { background: #ef6c6c; }
+
+    /* 主副按钮 */
+    .btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn {
+      width: 100%;
+      min-height: 48px;
+      padding: 12px 18px;
+      border: none;
+      border-radius: 16px;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.12s ease, filter 0.15s ease, background-color 0.15s ease;
+      touch-action: manipulation;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #ff9d42 0%, #e86b2c 100%);
+      color: #fffaf2;
+      box-shadow: 0 8px 20px rgba(232, 107, 44, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.06);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.1);
+      color: #eef4ff;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    /* 结算统计 */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 14px 0 12px;
+    }
+
+    .stat-box {
+      padding: 11px 10px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: #b4c7e7;
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 24px;
+      font-weight: 800;
+      color: #fff8e7;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    .stat-value.highlight {
+      color: #ffd54f;
+    }
+
+    .mini-stats {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      font-size: 12px;
+      color: #b9cbe9;
+      margin-bottom: 12px;
+    }
+
+    .new-record-tag {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #e63946;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      vertical-align: middle;
+    }
+
+    .new-record-tag.hidden {
+      display: none;
+    }
+
+    .comment-box {
+      margin: 0 0 16px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(255, 224, 138, 0.1);
+      border: 1px solid rgba(255, 224, 138, 0.24);
+      color: #ffefc2;
+      font-size: 14px;
+      line-height: 1.55;
+      font-weight: 600;
+    }
+
+    /* 菜单页右上角独立静音按钮 */
+    #menuMuteBtn {
+      position: absolute;
+      top: calc(env(safe-area-inset-top, 0px) + 12px);
+      right: calc(env(safe-area-inset-right, 0px) + 12px);
+      z-index: 35;
+    }
+
+    /* 手机横屏紧凑适配 */
+    @media (max-height: 460px) {
+      #hud {
+        padding-top: calc(env(safe-area-inset-top, 0px) + 6px);
+      }
+
+      .icon-btn {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+      }
+
+      .score-panel {
+        padding: 4px 12px;
+        min-width: 94px;
+      }
+
+      .score-main {
+        font-size: 17px;
+      }
+
+      .card {
+        max-width: 480px;
+        padding: 14px 18px;
+        border-radius: 20px;
+      }
+
+      .cat-badge {
+        display: none;
+      }
+
+      .title-wrap {
+        margin-bottom: 8px;
+      }
+
+      h1 {
+        font-size: 21px;
+      }
+
+      h2 {
+        font-size: 19px;
+      }
+
+      .best-banner {
+        margin-bottom: 8px;
+        padding: 3px 10px;
+      }
+
+      .guide-grid {
+        gap: 6px;
+        margin-bottom: 8px;
+      }
+
+      .guide-item {
+        padding: 6px 4px;
+      }
+
+      .legend-row {
+        margin-bottom: 10px;
+      }
+
+      .stats-grid {
+        margin: 8px 0 8px;
+        gap: 8px;
+      }
+
+      .stat-box {
+        padding: 8px;
+      }
+
+      .stat-value {
+        font-size: 20px;
+      }
+
+      .mini-stats {
+        margin-bottom: 8px;
+      }
+
+      .comment-box {
+        margin-bottom: 10px;
+        padding: 8px 12px;
+        font-size: 13px;
+      }
+
+      .btn {
+        min-height: 44px;
+        padding: 10px 16px;
+        font-size: 15px;
+      }
+    }
+
+    @media (max-width: 360px) {
+      .hud-pill {
+        padding: 5px 9px;
+      }
+
+      .heart-icon {
+        width: 17px;
+        height: 17px;
+      }
+
+      .icon-btn {
+        width: 40px;
+        height: 40px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas" aria-label="昆山冬夜小橘猫游戏画面"></canvas>
+
+    <!-- 游戏中顶部信息栏 -->
+    <header id="hud" class="hidden" aria-label="游戏状态栏">
+      <div class="hud-group hud-left">
+        <div class="hud-pill" aria-label="生命值">
+          <div id="heartsDisplay"></div>
+        </div>
+        <div id="comboPill" class="hud-pill" aria-live="polite">
+          <span id="comboText">连击 x2</span>
+          <div id="comboBarWrap"><div id="comboBarFill"></div></div>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-pill score-panel">
+          <div id="scoreText" class="score-main">0</div>
+          <div id="bestText" class="score-best">最高 0</div>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="muteBtn" class="icon-btn" type="button" aria-label="切换声音" title="声音开关"></button>
+        <button id="pauseBtn" class="icon-btn" type="button" aria-label="暂停或继续" title="暂停"></button>
+        <button id="hudRestartBtn" class="icon-btn" type="button" aria-label="重新开始" title="重新开始"></button>
+      </div>
+    </header>
+
+    <!-- 首页右上角声音开关 -->
+    <button id="menuMuteBtn" class="icon-btn" type="button" aria-label="切换声音" title="声音开关"></button>
+
+    <!-- 开始界面 -->
+    <section id="startOverlay" class="overlay" aria-label="开始游戏界面">
+      <div class="card">
+        <div class="title-wrap">
+          <div class="cat-badge" aria-hidden="true">
+            <svg width="46" height="46" viewBox="0 0 64 64" fill="none">
+              <path d="M16 26L14 11L27 19" fill="#F59B42" stroke="#3A2314" stroke-width="2.5" stroke-linejoin="round"/>
+              <path d="M48 26L50 11L37 19" fill="#F59B42" stroke="#3A2314" stroke-width="2.5" stroke-linejoin="round"/>
+              <path d="M17.5 22L16.5 14.5L23.5 19" fill="#F6A5B8"/>
+              <path d="M46.5 22L47.5 14.5L40.5 19" fill="#F6A5B8"/>
+              <ellipse cx="32" cy="34" rx="19" ry="16" fill="#F59B42" stroke="#3A2314" stroke-width="2.5"/>
+              <ellipse cx="32" cy="39" rx="11" ry="8" fill="#FFF3E0"/>
+              <path d="M27 21V26M32 19.5V25.5M37 21V26" stroke="#C8611B" stroke-width="2.4" stroke-linecap="round"/>
+              <circle cx="24.5" cy="33" r="2.7" fill="#2B1B12"/>
+              <circle cx="39.5" cy="33" r="2.7" fill="#2B1B12"/>
+              <circle cx="25.4" cy="32" r="1" fill="#FFF"/>
+              <circle cx="40.4" cy="32" r="1" fill="#FFF"/>
+              <path d="M30 37.5L32 39.5L34 37.5" stroke="#3A2314" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <polygon points="32,35 30,37 34,37" fill="#F07B93"/>
+              <path d="M16 46C22 50 42 50 48 46L46 53C38 56 26 56 18 53Z" fill="#E63946" stroke="#3A2314" stroke-width="2.2" stroke-linejoin="round"/>
+              <path d="M40 49L49 55L44 59L36 52Z" fill="#D62839" stroke="#3A2314" stroke-width="2" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <h1>昆山冬夜小橘猫</h1>
+          <p class="subtitle">戴上红围巾，踏着薄雪屋顶，去冬夜星空下追星星吧</p>
+        </div>
+
+        <div id="startBestBanner" class="best-banner">历史最高分：0</div>
+
+        <div class="guide-grid">
+          <div class="guide-item">
+            <div class="guide-key">点屏幕 / 空格</div>
+            <div class="guide-desc">轻盈跳跃</div>
+          </div>
+          <div class="guide-item">
+            <div class="guide-key">连续点两下</div>
+            <div class="guide-desc">空中二段跳</div>
+          </div>
+          <div class="guide-item">
+            <div class="guide-key">向下滑 / ↓键</div>
+            <div class="guide-desc">快速下落</div>
+          </div>
+        </div>
+
+        <div class="legend-row">
+          <span class="legend-item"><i class="dot dot-star"></i>星星加分与连击</span>
+          <span class="legend-item"><i class="dot dot-tea"></i>热奶茶回复生命</span>
+          <span class="legend-item"><i class="dot dot-hazard"></i>躲开雪球、水坑与烟囱</span>
+        </div>
+
+        <div class="btn-stack">
+          <button id="startBtn" class="btn btn-primary" type="button">开始夜跑</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 暂停界面 -->
+    <section id="pauseOverlay" class="overlay hidden" aria-label="暂停界面">
+      <div class="card">
+        <h2>屋顶小憩中</h2>
+        <p class="subtitle" style="margin-bottom: 18px;">拢一拢红围巾，歇口气再继续奔跑吧</p>
+        <div class="btn-stack">
+          <button id="resumeBtn" class="btn btn-primary" type="button">继续奔跑</button>
+          <button id="pauseRestartBtn" class="btn btn-secondary" type="button">重新开始</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 结算界面 -->
+    <section id="gameOverOverlay" class="overlay hidden" aria-label="游戏结算界面">
+      <div class="card">
+        <h2>今夜的夜跑结束啦 <span id="newRecordTag" class="new-record-tag hidden">新纪录</span></h2>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-label">本局得分</div>
+            <div id="finalScoreText" class="stat-value highlight">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">历史最高分</div>
+            <div id="finalBestText" class="stat-value">0</div>
+          </div>
+        </div>
+        <div class="mini-stats">
+          <span id="finalStarsText">收集星星：0</span>
+          <span id="finalComboText">最高连击：0</span>
+        </div>
+        <p id="commentText" class="comment-box"></p>
+        <div class="btn-stack">
+          <button id="playAgainBtn" class="btn btn-primary" type="button">再来一局</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ============================================================
+      // 1. 常量与状态定义
+      // ============================================================
+      const STATE = {
+        MENU: 'MENU',
+        PLAYING: 'PLAYING',
+        PAUSED: 'PAUSED',
+        GAMEOVER: 'GAMEOVER'
+      };
+
+      const STORAGE_BEST_KEY = 'kunshan_winter_cat_best_v1';
+      const STORAGE_MUTE_KEY = 'kunshan_winter_cat_muted_v1';
+
+      const MAX_LIVES = 3;
+      const BASE_SPEED = 248;
+      const MAX_SPEED = 510;
+      const GRAVITY = 1580;
+      const FAST_DROP_VY = 940;
+      const JUMP1_VY = -595;
+      const JUMP2_VY = -530;
+      const INVINCIBLE_DURATION = 1.6;
+      const COMBO_WINDOW = 3.8;
+      const COYOTE_TIME = 0.085;
+      const JUMP_BUFFER_TIME = 0.11;
+
+      // ============================================================
+      // 2. DOM 引用与图标
+      // ============================================================
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d', { alpha: false });
+
+      // 兼容旧版 iOS Safari（未原生支持 CanvasRenderingContext2D.roundRect 时）
+      if (ctx && typeof ctx.roundRect !== 'function') {
+        ctx.roundRect = function(x, y, w, h, radii) {
+          let r = 0;
+          if (typeof radii === 'number') r = radii;
+          else if (Array.isArray(radii) && radii.length > 0) r = radii[0];
+          r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2));
+          this.moveTo(x + r, y);
+          this.lineTo(x + w - r, y);
+          this.quadraticCurveTo(x + w, y, x + w, y + r);
+          this.lineTo(x + w, y + h - r);
+          this.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+          this.lineTo(x + r, y + h);
+          this.quadraticCurveTo(x, y + h, x, y + h - r);
+          this.lineTo(x, y + r);
+          this.quadraticCurveTo(x, y, x + r, y);
+          this.closePath();
+          return this;
+        };
+      }
+
+      const hud = document.getElementById('hud');
+      const heartsDisplay = document.getElementById('heartsDisplay');
+      const comboPill = document.getElementById('comboPill');
+      const comboText = document.getElementById('comboText');
+      const comboBarFill = document.getElementById('comboBarFill');
+      const scoreText = document.getElementById('scoreText');
+      const bestText = document.getElementById('bestText');
+
+      const muteBtn = document.getElementById('muteBtn');
+      const menuMuteBtn = document.getElementById('menuMuteBtn');
+      const pauseBtn = document.getElementById('pauseBtn');
+      const hudRestartBtn = document.getElementById('hudRestartBtn');
+
+      const startOverlay = document.getElementById('startOverlay');
+      const startBestBanner = document.getElementById('startBestBanner');
+      const startBtn = document.getElementById('startBtn');
+
+      const pauseOverlay = document.getElementById('pauseOverlay');
+      const resumeBtn = document.getElementById('resumeBtn');
+      const pauseRestartBtn = document.getElementById('pauseRestartBtn');
+
+      const gameOverOverlay = document.getElementById('gameOverOverlay');
+      const newRecordTag = document.getElementById('newRecordTag');
+      const finalScoreText = document.getElementById('finalScoreText');
+      const finalBestText = document.getElementById('finalBestText');
+      const finalStarsText = document.getElementById('finalStarsText');
+      const finalComboText = document.getElementById('finalComboText');
+      const commentText = document.getElementById('commentText');
+      const playAgainBtn = document.getElementById('playAgainBtn');
+
+      const ICONS = {
+        soundOn: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" opacity="0.22"/><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9.5 9.5 0 0 1 0 14"/></svg>`,
+        soundOff: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" opacity="0.35"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`,
+        pause: `<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.6"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.6"/></svg>`,
+        play: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7.5 5.2c0-1 1.1-1.6 2-1.1l10.2 6.8c.8.5.8 1.7 0 2.2L9.5 19.9c-.9.5-2-.1-2-1.1V5.2z"/></svg>`,
+        restart: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>`,
+        heartFull: `<svg class="heart-icon" viewBox="0 0 24 24"><path d="M12 20.6l-1.45-1.32C5.4 14.66 2 11.58 2 7.8 2 4.72 4.42 2.4 7.5 2.4c1.74 0 3.41.81 4.5 2.09A5.98 5.98 0 0 1 16.5 2.4C19.58 2.4 22 4.72 22 7.8c0 3.78-3.4 6.86-8.55 11.49L12 20.6z" fill="#ff5a6e" stroke="#ffd0d6" stroke-width="1.2"/></svg>`,
+        heartEmpty: `<svg class="heart-icon empty" viewBox="0 0 24 24"><path d="M12 20.6l-1.45-1.32C5.4 14.66 2 11.58 2 7.8 2 4.72 4.42 2.4 7.5 2.4c1.74 0 3.41.81 4.5 2.09A5.98 5.98 0 0 1 16.5 2.4C19.58 2.4 22 4.72 22 7.8c0 3.78-3.4 6.86-8.55 11.49L12 20.6z" fill="none" stroke="#b9c8e6" stroke-width="1.8"/></svg>`
+      };
+
+      // ============================================================
+      // 3. 本地存储工具（兼容隐私模式 / 受限环境）
+      // ============================================================
+      function safeGetStorage(key, fallback) {
+        try {
+          const val = window.localStorage.getItem(key);
+          return val !== null ? val : fallback;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function safeSetStorage(key, value) {
+        try {
+          window.localStorage.setItem(key, String(value));
+        } catch {
+          // 忽略受限存储错误
+        }
+      }
+
+      // ============================================================
+      // 4. 轻量级 Web Audio 音效器（容错保护 + 静音支持）
+      // ============================================================
+      const sound = {
+        ctx: null,
+        muted: safeGetStorage(STORAGE_MUTE_KEY, '0') === '1',
+
+        ensureContext() {
+          if (this.muted) return null;
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (!AudioCtx) return null;
+              this.ctx = new AudioCtx();
+            }
+            if (this.ctx.state === 'suspended') {
+              this.ctx.resume().catch(() => {});
+            }
+            return this.ctx;
+          } catch {
+            return null;
+          }
+        },
+
+        playTone(freqStart, freqEnd, duration, type = 'sine', volume = 0.11, delay = 0) {
+          if (this.muted) return;
+          const ac = this.ensureContext();
+          if (!ac) return;
+          try {
+            const now = ac.currentTime + delay;
+            const osc = ac.createOscillator();
+            const gain = ac.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freqStart, now);
+            if (freqEnd !== freqStart) {
+              osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + duration);
+            }
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(volume, now + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            osc.connect(gain);
+            gain.connect(ac.destination);
+            osc.start(now);
+            osc.stop(now + duration + 0.02);
+          } catch {
+            // 静默降级
+          }
+        },
+
+        jump1() {
+          this.playTone(340, 560, 0.12, 'triangle', 0.11);
+        },
+
+        jump2() {
+          this.playTone(480, 790, 0.11, 'sine', 0.1);
+          this.playTone(700, 960, 0.11, 'triangle', 0.07, 0.045);
+        },
+
+        dropLand() {
+          this.playTone(170, 95, 0.08, 'triangle', 0.09);
+        },
+
+        star(combo) {
+          const step = Math.min(combo - 1, 8);
+          const base = 587 * Math.pow(1.06, step);
+          this.playTone(base, base * 1.25, 0.11, 'sine', 0.1);
+          this.playTone(base * 1.5, base * 1.5, 0.13, 'triangle', 0.07, 0.045);
+        },
+
+        tea() {
+          this.playTone(523, 523, 0.1, 'sine', 0.1, 0);
+          this.playTone(659, 659, 0.11, 'sine', 0.1, 0.075);
+          this.playTone(784, 988, 0.18, 'triangle', 0.11, 0.15);
+        },
+
+        hit() {
+          this.playTone(210, 82, 0.2, 'sawtooth', 0.08);
+          this.playTone(145, 70, 0.22, 'triangle', 0.11, 0.02);
+        },
+
+        gameOver() {
+          this.playTone(440, 392, 0.16, 'triangle', 0.1, 0);
+          this.playTone(370, 311, 0.18, 'triangle', 0.09, 0.14);
+          this.playTone(294, 220, 0.3, 'sine', 0.1, 0.3);
+        },
+
+        toggleMute() {
+          this.muted = !this.muted;
+          safeSetStorage(STORAGE_MUTE_KEY, this.muted ? '1' : '0');
+          updateMuteButtons();
+          if (!this.muted) {
+            this.ensureContext();
+            this.playTone(660, 880, 0.09, 'sine', 0.07);
+          }
+        }
+      };
+
+      // ============================================================
+      // 5. 逻辑视口与响应式布局
+      // ============================================================
+      const view = {
+        width: 540,
+        height: 800,
+        dpr: 1,
+        scale: 1,
+        groundY: 590,
+        catX: 118,
+        isPortrait: true
+      };
+
+      function resizeCanvas() {
+        const prevGroundY = view.groundY;
+        const cssW = Math.max(320, window.innerWidth || document.documentElement.clientWidth || 390);
+        const cssH = Math.max(260, window.innerHeight || document.documentElement.clientHeight || 844);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+
+        canvas.width = Math.round(cssW * dpr);
+        canvas.height = Math.round(cssH * dpr);
+
+        const aspect = cssW / cssH;
+        view.isPortrait = aspect < 1;
+
+        if (view.isPortrait) {
+          // 竖屏保证充足前瞻视野（至少 520 逻辑宽）
+          view.width = 520;
+          view.height = Math.max(580, Math.round(view.width / aspect));
+          view.groundY = Math.round(view.height * 0.72);
+          view.catX = 112;
+        } else {
+          // 横屏 / 桌面保持舒适的纵横视野
+          view.height = 440;
+          view.width = Math.max(580, Math.round(view.height * aspect));
+          view.groundY = Math.round(view.height * 0.80);
+          view.catX = Math.min(180, Math.round(view.width * 0.2));
+        }
+
+        const deltaGroundY = view.groundY - prevGroundY;
+        view.dpr = dpr;
+        view.scale = cssW / view.width;
+
+        // 同步小橘猫位置，防止横竖屏切换时悬空或陷入屋顶
+        if (game.cat) {
+          if (game.cat.onGround) {
+            game.cat.y = view.groundY;
+          } else {
+            game.cat.y = Math.min(view.groundY, Math.max(58, game.cat.y + deltaGroundY));
+          }
+          game.cat.x = view.catX;
+        }
+
+        // 同步地面障碍物与空中收集品到最新 groundY
+        for (const obs of game.obstacles) {
+          obs.y = view.groundY;
+        }
+        for (const item of game.collectibles) {
+          item.baseY += deltaGroundY;
+          item.y += deltaGroundY;
+        }
+
+        initBackdropEntities();
+      }
+
+      // ============================================================
+      // 6. 背景元素（昆山冬夜天空、星星、雪花、江南屋檐）
+      // ============================================================
+      const backdrop = {
+        twinkleStars: [],
+        snowflakes: [],
+        farBuildings: [],
+        midRoofs: [],
+        cloudOffset: 0,
+        farScroll: 0,
+        midScroll: 0,
+        tileScroll: 0
+      };
+
+      function seededRandom(seed) {
+        let s = seed % 2147483647;
+        if (s <= 0) s += 2147483646;
+        return () => {
+          s = (s * 16807) % 2147483647;
+          return (s - 1) / 2147483646;
+        };
+      }
+
+      function initBackdropEntities() {
+        const rand = seededRandom(20261225);
+
+        // 夜空星星
+        backdrop.twinkleStars = [];
+        const starCount = view.isPortrait ? 48 : 58;
+        for (let i = 0; i < starCount; i++) {
+          backdrop.twinkleStars.push({
+            x: rand() * view.width,
+            y: rand() * (view.groundY * 0.62),
+            r: 0.9 + rand() * 1.8,
+            phase: rand() * Math.PI * 2,
+            speed: 1.2 + rand() * 2.2
+          });
+        }
+
+        // 飘雪
+        backdrop.snowflakes = [];
+        const snowCount = view.isPortrait ? 40 : 48;
+        for (let i = 0; i < snowCount; i++) {
+          backdrop.snowflakes.push({
+            x: rand() * view.width,
+            y: rand() * view.height,
+            r: 1.2 + rand() * 2.3,
+            vx: -(18 + rand() * 28),
+            vy: 26 + rand() * 44,
+            wobble: rand() * Math.PI * 2,
+            alpha: 0.35 + rand() * 0.5
+          });
+        }
+
+        // 远景江南屋檐剪影（平铺循环宽 1200）
+        backdrop.farBuildings = [];
+        let fx = 0;
+        while (fx < 1260) {
+          const w = 78 + Math.floor(rand() * 78);
+          const h = 72 + Math.floor(rand() * 76);
+          const type = rand() < 0.45 ? 'matou' : (rand() < 0.78 ? 'gable' : 'pavilion');
+          const windows = [];
+          const cols = Math.max(1, Math.floor((w - 22) / 22));
+          const rows = Math.max(1, Math.floor((h - 32) / 26));
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              if (rand() < 0.42) {
+                windows.push({
+                  ox: 14 + c * 22 + (rand() * 4 - 2),
+                  oy: 24 + r * 24,
+                  w: 9,
+                  h: 12,
+                  warm: rand() < 0.7 ? '#ffd875' : '#ffb957',
+                  flicker: rand() * Math.PI * 2
+                });
+              }
+            }
+          }
+          backdrop.farBuildings.push({ x: fx, w, h, type, windows });
+          fx += w - 8;
+        }
+        backdrop.farSpan = fx;
+
+        // 中景错落民居屋顶（暖黄灯窗 + 偶尔小红灯笼）
+        backdrop.midRoofs = [];
+        let mx = 0;
+        while (mx < 1360) {
+          const w = 96 + Math.floor(rand() * 94);
+          const h = 48 + Math.floor(rand() * 52);
+          const roofH = 18 + Math.floor(rand() * 14);
+          const hasLantern = rand() < 0.34;
+          const windows = [];
+          const cols = Math.max(1, Math.floor((w - 28) / 28));
+          for (let c = 0; c < cols; c++) {
+            if (rand() < 0.58) {
+              windows.push({
+                ox: 16 + c * 28,
+                oy: 16 + Math.floor(rand() * Math.max(4, h - 38)),
+                w: 13,
+                h: 16,
+                warm: rand() < 0.65 ? '#ffe08a' : '#ffc25c'
+              });
+            }
+          }
+          backdrop.midRoofs.push({ x: mx, w, h, roofH, hasLantern, windows });
+          mx += w + 6 + Math.floor(rand() * 18);
+        }
+        backdrop.midSpan = mx;
+      }
+
+      // ============================================================
+      // 7. 游戏主状态对象
+      // ============================================================
+      const game = {
+        state: STATE.MENU,
+        score: 0,
+        distanceScore: 0,
+        bonusScore: 0,
+        bestScore: parseInt(safeGetStorage(STORAGE_BEST_KEY, '0'), 10) || 0,
+        isNewRecord: false,
+        lives: MAX_LIVES,
+        combo: 0,
+        maxCombo: 0,
+        comboTimer: 0,
+        starsCollected: 0,
+        speed: BASE_SPEED,
+        elapsed: 0,
+        gameOverTime: 0,
+        shakeTime: 0,
+        shakeMagnitude: 0,
+        hintAlpha: 1,
+        hasInteracted: false,
+
+        nextObstacleDist: 380,
+        nextCollectibleDist: 170,
+        teaCooldown: 6,
+        lastObstacleType: '',
+
+        cat: null,
+        obstacles: [],
+        collectibles: [],
+        particles: [],
+        floatingTexts: []
+      };
+
+      function createCat() {
+        return {
+          x: view.catX,
+          y: view.groundY,
+          vy: 0,
+          onGround: true,
+          jumpsUsed: 0,
+          isFastDropping: false,
+          coyoteTimer: 0,
+          jumpBufferTimer: 0,
+          invincibleTimer: 0,
+          hurtFaceTimer: 0,
+          runPhase: 0,
+          squashX: 1,
+          squashY: 1,
+          spinAngle: 0,
+          scarfWave: 0
+        };
+      }
+
+      game.cat = createCat();
+
+      // ============================================================
+      // 8. 粒子与飘字特效
+      // ============================================================
+      function spawnFloatingText(x, y, text, color = '#ffe082', size = 17) {
+        let spawnY = y;
+        let attempts = 0;
+        while (attempts < 4) {
+          const crowded = game.floatingTexts.some(
+            ft => Math.abs(ft.x - x) < 76 && Math.abs(ft.y - spawnY) < 22
+          );
+          if (!crowded) break;
+          spawnY -= 24;
+          attempts++;
+        }
+        game.floatingTexts.push({
+          x: Math.max(54, Math.min(view.width - 54, x)),
+          y: Math.max(66, spawnY),
+          vy: -58,
+          text,
+          color,
+          size,
+          life: 0.9,
+          maxLife: 0.9
+        });
+      }
+
+      function spawnStarBurst(x, y, isComboHigh) {
+        const count = isComboHigh ? 14 : 10;
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+          const spd = 65 + Math.random() * 120;
+          game.particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd - 20,
+            r: 2.2 + Math.random() * 2.5,
+            color: i % 2 === 0 ? '#ffe082' : '#fff9db',
+            gravity: 160,
+            life: 0.48 + Math.random() * 0.22,
+            maxLife: 0.7,
+            kind: 'spark'
+          });
+        }
+      }
+
+      function spawnTeaBurst(x, y) {
+        for (let i = 0; i < 12; i++) {
+          const angle = (Math.PI * 2 * i) / 12 + Math.random() * 0.3;
+          const spd = 45 + Math.random() * 90;
+          game.particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd - 35,
+            r: 3 + Math.random() * 2.5,
+            color: i % 2 === 0 ? '#ff7b89' : '#ffd8a8',
+            gravity: 70,
+            life: 0.62 + Math.random() * 0.2,
+            maxLife: 0.82,
+            kind: 'heart'
+          });
+        }
+      }
+
+      function spawnSnowPuff(x, y, count = 6, spread = 80) {
+        for (let i = 0; i < count; i++) {
+          game.particles.push({
+            x: x + (Math.random() - 0.5) * 18,
+            y: y - 2,
+            vx: -game.speed * 0.28 + (Math.random() - 0.5) * spread,
+            vy: -(45 + Math.random() * 95),
+            r: 2.2 + Math.random() * 2.6,
+            color: '#eef6ff',
+            gravity: 340,
+            life: 0.35 + Math.random() * 0.22,
+            maxLife: 0.57,
+            kind: 'snow'
+          });
+        }
+      }
+
+      function spawnDoubleJumpRing(x, y) {
+        game.particles.push({
+          x,
+          y: y - 8,
+          vx: -game.speed * 0.15,
+          vy: 15,
+          r: 10,
+          maxR: 34,
+          color: '#fff3c4',
+          gravity: 0,
+          life: 0.32,
+          maxLife: 0.32,
+          kind: 'ring'
+        });
+        spawnSnowPuff(x, y - 6, 7, 110);
+      }
+
+      function spawnHitBurst(x, y) {
+        for (let i = 0; i < 14; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const spd = 70 + Math.random() * 140;
+          game.particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd - 40,
+            r: 2.8 + Math.random() * 3,
+            color: i % 3 === 0 ? '#ff7582' : '#edf5ff',
+            gravity: 320,
+            life: 0.42 + Math.random() * 0.25,
+            maxLife: 0.67,
+            kind: 'snow'
+          });
+        }
+      }
+
+      // ============================================================
+      // 9. 核心动作：跳跃、二段跳、快速下落、扣血与回血
+      // ============================================================
+      function performFirstJump() {
+        const cat = game.cat;
+        cat.vy = JUMP1_VY;
+        cat.onGround = false;
+        cat.jumpsUsed = 1;
+        cat.isFastDropping = false;
+        cat.coyoteTimer = 0;
+        cat.jumpBufferTimer = 0;
+        cat.squashX = 0.84;
+        cat.squashY = 1.2;
+        game.hasInteracted = true;
+        spawnSnowPuff(cat.x, view.groundY, 7, 70);
+        sound.jump1();
+      }
+
+      function performSecondJump() {
+        const cat = game.cat;
+        cat.vy = JUMP2_VY;
+        cat.onGround = false;
+        cat.jumpsUsed = 2;
+        cat.isFastDropping = false;
+        cat.jumpBufferTimer = 0;
+        cat.squashX = 0.86;
+        cat.squashY = 1.18;
+        cat.spinAngle = -0.35;
+        game.hasInteracted = true;
+        spawnDoubleJumpRing(cat.x, cat.y);
+        sound.jump2();
+      }
+
+      function tryJump() {
+        if (game.state !== STATE.PLAYING) return;
+        const cat = game.cat;
+        if (cat.onGround || cat.coyoteTimer > 0) {
+          performFirstJump();
+        } else if (cat.jumpsUsed < 2) {
+          performSecondJump();
+        } else {
+          // 落地前极短时间按下跳跃，缓冲一下让落地瞬间丝滑起跳
+          cat.jumpBufferTimer = JUMP_BUFFER_TIME;
+        }
+      }
+
+      function triggerFastDrop() {
+        if (game.state !== STATE.PLAYING) return;
+        const cat = game.cat;
+        if (!cat.onGround && !cat.isFastDropping) {
+          cat.isFastDropping = true;
+          cat.vy = Math.max(cat.vy + 340, FAST_DROP_VY);
+          cat.squashX = 0.82;
+          cat.squashY = 1.24;
+          cat.jumpBufferTimer = 0;
+          game.hasInteracted = true;
+        }
+      }
+
+      function takeDamage() {
+        const cat = game.cat;
+        if (cat.invincibleTimer > 0 || game.state !== STATE.PLAYING) return;
+
+        game.lives = Math.max(0, game.lives - 1);
+        game.combo = 0;
+        game.comboTimer = 0;
+        cat.invincibleTimer = INVINCIBLE_DURATION;
+        cat.hurtFaceTimer = 0.45;
+        game.shakeTime = 0.24;
+        game.shakeMagnitude = 7;
+
+        spawnHitBurst(cat.x + 4, cat.y - 24);
+        spawnFloatingText(cat.x, cat.y - 54, '-1 生命', '#ff8793', 18);
+        sound.hit();
+
+        try {
+          if (navigator.vibrate) navigator.vibrate(38);
+        } catch {
+          // 忽略不支持震动的设备
+        }
+
+        renderHearts(true);
+        updateComboUI();
+
+        if (game.lives <= 0) {
+          enterGameOver();
+        }
+      }
+
+      function collectStar(item) {
+        item.collected = true;
+        game.starsCollected += 1;
+        game.combo += 1;
+        game.comboTimer = COMBO_WINDOW;
+        if (game.combo > game.maxCombo) {
+          game.maxCombo = game.combo;
+        }
+
+        const comboBonus = Math.min(game.combo - 1, 8) * 5;
+        const pts = 10 + comboBonus;
+        game.bonusScore += pts;
+        updateScoreValue(true);
+
+        const label = game.combo >= 2 ? `+${pts} 连击x${game.combo}` : `+${pts}`;
+        const color = game.combo >= 4 ? '#ffcf5c' : '#fff099';
+        spawnStarBurst(item.x, item.y, game.combo >= 3);
+        spawnFloatingText(item.x, item.y - 16, label, color, game.combo >= 3 ? 18 : 16);
+        sound.star(game.combo);
+        updateComboUI();
+      }
+
+      function collectMilkTea(item) {
+        item.collected = true;
+        if (game.lives < MAX_LIVES) {
+          game.lives += 1;
+          renderHearts(true);
+          spawnFloatingText(item.x, item.y - 18, '+1 生命 暖呼呼', '#ff9ba8', 18);
+        } else {
+          game.bonusScore += 50;
+          updateScoreValue(true);
+          spawnFloatingText(item.x, item.y - 18, '+50 满血奶茶', '#ffd580', 18);
+        }
+        spawnTeaBurst(item.x, item.y);
+        sound.tea();
+      }
+
+      // ============================================================
+      // 10. 障碍物与道具生成器（节奏平滑 + 防死局间隔）
+      // ============================================================
+      function spawnObstacle() {
+        const progress = Math.min(1, game.score / 950);
+        const roll = Math.random();
+        let type;
+
+        // 开局前 90 分优先简单清晰的烟囱和水坑，慢慢加入滚雪球
+        if (game.score < 90) {
+          type = roll < 0.55 ? 'puddle' : 'chimney';
+        } else {
+          if (roll < 0.34) type = 'snowball';
+          else if (roll < 0.67) type = 'puddle';
+          else type = 'chimney';
+        }
+
+        // 避免连续刷太多相同障碍
+        if (type === game.lastObstacleType && Math.random() < 0.55) {
+          const pool = ['snowball', 'puddle', 'chimney'].filter(t => t !== type);
+          type = pool[Math.floor(Math.random() * pool.length)];
+        }
+        game.lastObstacleType = type;
+
+        const spawnX = view.width + 70;
+        let obs;
+
+        if (type === 'snowball') {
+          const r = 18 + Math.floor(Math.random() * 5);
+          // 滚雪球额外滚动速度，确保可控且不会太夸张
+          const extraSpeed = 58 + progress * 48;
+          obs = {
+            type: 'snowball',
+            x: spawnX + 35,
+            y: view.groundY,
+            r,
+            w: r * 2,
+            h: r * 2,
+            extraSpeed,
+            rot: 0,
+            hit: false
+          };
+        } else if (type === 'puddle') {
+          const w = 68 + Math.floor(Math.random() * 24);
+          obs = {
+            type: 'puddle',
+            x: spawnX,
+            y: view.groundY,
+            w,
+            h: 16,
+            extraSpeed: 0,
+            ripplePhase: Math.random() * Math.PI * 2,
+            hit: false
+          };
+        } else {
+          // 烟囱：高度适中，一段跳可过矮烟囱，高烟囱用二段跳或精准一段跳可轻松越过
+          const tall = game.score > 140 && Math.random() < 0.36;
+          const w = tall ? 40 : 38;
+          const h = tall ? 66 : 48;
+          obs = {
+            type: 'chimney',
+            x: spawnX,
+            y: view.groundY,
+            w,
+            h,
+            extraSpeed: 0,
+            smokeTimer: 0,
+            smokePuffs: [],
+            hit: false
+          };
+        }
+
+        // 防死局检查：若前方已有滚雪球或当前是滚雪球，拉宽与上一个障碍的间距，防止在玩家脚下汇合
+        const prev = game.obstacles[game.obstacles.length - 1];
+        if (prev) {
+          const safeExtra = (obs.type === 'snowball' || prev.type === 'snowball') ? 130 : 0;
+          const minX = prev.x + prev.w + game.speed * 0.72 + safeExtra;
+          if (obs.x < minX) {
+            obs.x = minX;
+          }
+        }
+
+        game.obstacles.push(obs);
+
+        // 顺手在障碍上方布置一串引导跳跃的弧线星星（约 58% 概率）
+        if (Math.random() < 0.58) {
+          const centerX = obs.x + (obs.type === 'snowball' ? -24 : obs.w * 0.5);
+          const apex = obs.type === 'chimney' ? (obs.h + 62) : 92;
+          const count = 3;
+          for (let i = 0; i < count; i++) {
+            const t = i - 1; // -1, 0, 1
+            const sx = centerX + t * 44;
+            const sy = view.groundY - (apex - t * t * 24);
+            addCollectibleSafe('star', sx, sy);
+          }
+        }
+
+        // 计算下一次生成障碍的安全距离（随速度缩放，保证反应时间）
+        const reactionTime = Math.max(0.95, 1.48 - progress * 0.42);
+        const randomSpan = 130 + Math.random() * (220 - progress * 75);
+        game.nextObstacleDist = game.speed * reactionTime + randomSpan;
+      }
+
+      function addCollectibleSafe(type, x, y) {
+        // 避免与现有道具重叠
+        for (const c of game.collectibles) {
+          const dx = c.x - x;
+          const dy = c.y - y;
+          if (dx * dx + dy * dy < 34 * 34) return;
+        }
+        game.collectibles.push({
+          type,
+          x,
+          y,
+          baseY: y,
+          r: type === 'tea' ? 19 : 15,
+          phase: Math.random() * Math.PI * 2,
+          collected: false
+        });
+      }
+
+      function spawnCollectibleGroup() {
+        const startX = view.width + 55;
+
+        // 热奶茶生成逻辑：血量不满时更高概率，且有冷却避免满屏回血
+        const needHeal = game.lives < MAX_LIVES;
+        const teaChance = needHeal ? 0.34 : 0.1;
+        if (game.teaCooldown <= 0 && Math.random() < teaChance) {
+          const lift = 68 + Math.random() * 72;
+          addCollectibleSafe('tea', startX, view.groundY - lift);
+          game.teaCooldown = needHeal ? 9.5 : 15;
+          game.nextCollectibleDist = 240 + Math.random() * 140;
+          return;
+        }
+
+        // 星星阵型：平铺串、低弧线、高二段跳弧线
+        const pattern = Math.random();
+        if (pattern < 0.42) {
+          // 屋顶低空连续 3-4 颗星
+          const n = 3 + (Math.random() < 0.4 ? 1 : 0);
+          const y = view.groundY - 38;
+          for (let i = 0; i < n; i++) {
+            addCollectibleSafe('star', startX + i * 42, y);
+          }
+        } else if (pattern < 0.78) {
+          // 优雅抛物线 4 颗星
+          for (let i = 0; i < 4; i++) {
+            const norm = (i - 1.5) / 1.5;
+            const y = view.groundY - (118 - norm * norm * 52);
+            addCollectibleSafe('star', startX + i * 42, y);
+          }
+        } else {
+          // 二段跳高空奖励星 3 颗
+          for (let i = 0; i < 3; i++) {
+            const norm = i - 1;
+            const y = view.groundY - (168 - norm * norm * 22);
+            addCollectibleSafe('star', startX + i * 46, y);
+          }
+        }
+
+        game.nextCollectibleDist = 230 + Math.random() * 190;
+      }
+
+      // ============================================================
+      // 11. 碰撞判定（对玩家友好内缩判定框）
+      // ============================================================
+      function rectsOverlap(a, b) {
+        return a.x < b.x + b.w &&
+               a.x + a.w > b.x &&
+               a.y < b.y + b.h &&
+               a.y + a.h > b.y;
+      }
+
+      function getCatHitbox() {
+        const cat = game.cat;
+        // 不包含尾巴、耳朵尖与飘动围巾，保证手感公平
+        return {
+          x: cat.x - 16,
+          y: cat.y - 36,
+          w: 32,
+          h: 34
+        };
+      }
+
+      function getObstacleHitbox(obs) {
+        if (obs.type === 'snowball') {
+          const inset = obs.r * 0.72;
+          return {
+            x: obs.x - inset,
+            y: obs.y - obs.r - inset,
+            w: inset * 2,
+            h: inset * 2
+          };
+        }
+        if (obs.type === 'puddle') {
+          return {
+            x: obs.x + 10,
+            y: obs.y - 10,
+            w: Math.max(12, obs.w - 20),
+            h: 12
+          };
+        }
+        // chimney
+        return {
+          x: obs.x + 5,
+          y: obs.y - obs.h + 7,
+          w: obs.w - 10,
+          h: obs.h - 7
+        };
+      }
+
+      // ============================================================
+      // 12. 游戏状态控制（开始、暂停、继续、重启、结算）
+      // ============================================================
+      function updateScoreValue(bump = false) {
+        const total = Math.floor(game.distanceScore) + game.bonusScore;
+        if (total !== game.score) {
+          game.score = total;
+          scoreText.textContent = String(game.score);
+          if (game.score > game.bestScore) {
+            game.bestScore = game.score;
+            game.isNewRecord = true;
+            bestText.textContent = `最高 ${game.bestScore}`;
+            safeSetStorage(STORAGE_BEST_KEY, game.bestScore);
+          }
+          if (bump) {
+            scoreText.classList.remove('bump');
+            void scoreText.offsetWidth;
+            scoreText.classList.add('bump');
+            setTimeout(() => scoreText.classList.remove('bump'), 130);
+          }
+        }
+      }
+
+      function renderHearts(animate = false) {
+        let html = '';
+        for (let i = 0; i < MAX_LIVES; i++) {
+          html += i < game.lives ? ICONS.heartFull : ICONS.heartEmpty;
+        }
+        heartsDisplay.innerHTML = html;
+        if (animate) {
+          const svgs = heartsDisplay.querySelectorAll('.heart-icon:not(.empty)');
+          const last = svgs[svgs.length - 1];
+          if (last) last.classList.add('pulse');
+        }
+      }
+
+      function updateComboUI() {
+        if (game.combo >= 2 && game.comboTimer > 0 && game.state === STATE.PLAYING) {
+          comboPill.classList.add('active');
+          comboText.textContent = `连击 x${game.combo}`;
+          const pct = Math.max(0, Math.min(1, game.comboTimer / COMBO_WINDOW));
+          comboBarFill.style.transform = `scaleX(${pct})`;
+        } else {
+          comboPill.classList.remove('active');
+        }
+      }
+
+      function updateMuteButtons() {
+        const icon = sound.muted ? ICONS.soundOff : ICONS.soundOn;
+        muteBtn.innerHTML = icon;
+        menuMuteBtn.innerHTML = icon;
+        const label = sound.muted ? '已静音，点击开启声音' : '声音已开启，点击静音';
+        muteBtn.setAttribute('aria-label', label);
+        menuMuteBtn.setAttribute('aria-label', label);
+      }
+
+      function updatePauseButton() {
+        pauseBtn.innerHTML = game.state === STATE.PAUSED ? ICONS.play : ICONS.pause;
+        pauseBtn.setAttribute('aria-label', game.state === STATE.PAUSED ? '继续游戏' : '暂停游戏');
+      }
+
+      function getFunComment(score, stars, maxCombo) {
+        if (score >= 1200) {
+          return '传说中的屋顶飞猫！全昆山的奶茶店都想请你当冬夜荣誉店长！';
+        }
+        if (score >= 800) {
+          return '红围巾一飘谁都不爱，连玉峰山的冬风都追不上你的小肉垫！';
+        }
+        if (score >= 480) {
+          return maxCombo >= 6
+            ? `一气呵成 ${maxCombo} 连击！整条老街的星星都被你串成糖葫芦啦～`
+            : '身手矫健的小橘猫，今晚的昆山屋顶巡逻满分通过！';
+        }
+        if (score >= 220) {
+          return `摘了 ${stars} 颗星星，手脚暖乎乎的，再来一杯热奶茶肯定能飞更高！`;
+        }
+        if (score >= 80) {
+          return '屋顶夜跑热身完毕！踩雪有点滑，下一局试试二段跳越过烟囱吧～';
+        }
+        return '刚踩上瓦片就打了个小滑，快抖抖身上的雪再来一局吧！';
+      }
+
+      function resetGameData() {
+        game.score = 0;
+        game.distanceScore = 0;
+        game.bonusScore = 0;
+        game.isNewRecord = false;
+        game.lives = MAX_LIVES;
+        game.combo = 0;
+        game.maxCombo = 0;
+        game.comboTimer = 0;
+        game.starsCollected = 0;
+        game.speed = BASE_SPEED;
+        game.elapsed = 0;
+        game.shakeTime = 0;
+        game.shakeMagnitude = 0;
+        game.hintAlpha = 1;
+        game.hasInteracted = false;
+
+        game.nextObstacleDist = 390;
+        game.nextCollectibleDist = 150;
+        game.teaCooldown = 7;
+        game.lastObstacleType = '';
+
+        game.cat = createCat();
+        game.obstacles = [];
+        game.collectibles = [];
+        game.particles = [];
+        game.floatingTexts = [];
+
+        scoreText.textContent = '0';
+        bestText.textContent = `最高 ${game.bestScore}`;
+        comboPill.classList.remove('active');
+        comboText.textContent = '';
+        comboBarFill.style.transform = 'scaleX(0)';
+        renderHearts(false);
+        updateComboUI();
+      }
+
+      function startGame() {
+        sound.ensureContext();
+        clearPendingGesture();
+        resetGameData();
+        game.state = STATE.PLAYING;
+        startOverlay.classList.add('hidden');
+        pauseOverlay.classList.add('hidden');
+        gameOverOverlay.classList.add('hidden');
+        menuMuteBtn.classList.add('hidden');
+        menuMuteBtn.style.display = 'none';
+        hud.classList.remove('hidden');
+        updatePauseButton();
+        sound.jump1();
+      }
+
+      function pauseGame() {
+        if (game.state !== STATE.PLAYING) return;
+        clearPendingGesture();
+        game.state = STATE.PAUSED;
+        pauseOverlay.classList.remove('hidden');
+        updatePauseButton();
+      }
+
+      function resumeGame() {
+        if (game.state !== STATE.PAUSED) return;
+        sound.ensureContext();
+        clearPendingGesture();
+        game.state = STATE.PLAYING;
+        pauseOverlay.classList.add('hidden');
+        updatePauseButton();
+        lastFrameTime = performance.now();
+      }
+
+      function togglePause() {
+        if (game.state === STATE.PLAYING) pauseGame();
+        else if (game.state === STATE.PAUSED) resumeGame();
+      }
+
+      function enterGameOver() {
+        clearPendingGesture();
+        game.state = STATE.GAMEOVER;
+        game.gameOverTime = performance.now();
+
+        if (game.score >= game.bestScore && game.score > 0) {
+          game.bestScore = game.score;
+          safeSetStorage(STORAGE_BEST_KEY, game.bestScore);
+        }
+
+        finalScoreText.textContent = String(game.score);
+        finalBestText.textContent = String(game.bestScore);
+        finalStarsText.textContent = `收集星星：${game.starsCollected}`;
+        finalComboText.textContent = `最高连击：${game.maxCombo}`;
+        commentText.textContent = getFunComment(game.score, game.starsCollected, game.maxCombo);
+
+        if (game.isNewRecord && game.score > 0) {
+          newRecordTag.classList.remove('hidden');
+        } else {
+          newRecordTag.classList.add('hidden');
+        }
+
+        pauseOverlay.classList.add('hidden');
+        gameOverOverlay.classList.remove('hidden');
+        updateComboUI();
+        sound.gameOver();
+      }
+
+      // ============================================================
+      // 13. 更新循环（固定最大步长钳制，无穿墙/卡死）
+      // ============================================================
+      function updateBackdrop(dt, runSpeed) {
+        backdrop.cloudOffset += dt * 10;
+        backdrop.farScroll = (backdrop.farScroll + runSpeed * 0.12 * dt) % backdrop.farSpan;
+        backdrop.midScroll = (backdrop.midScroll + runSpeed * 0.34 * dt) % backdrop.midSpan;
+        backdrop.tileScroll = (backdrop.tileScroll + runSpeed * dt) % 44;
+
+        for (const s of backdrop.twinkleStars) {
+          s.phase += s.speed * dt;
+        }
+
+        for (const f of backdrop.snowflakes) {
+          f.wobble += dt * 1.8;
+          f.x += (f.vx - runSpeed * 0.16 + Math.sin(f.wobble) * 14) * dt;
+          f.y += f.vy * dt;
+          if (f.y > view.height + 6) {
+            f.y = -6;
+            f.x = Math.random() * (view.width + 80);
+          }
+          if (f.x < -12) {
+            f.x = view.width + 10;
+          }
+        }
+      }
+
+      function updateGame(dt) {
+        const cat = game.cat;
+
+        if (game.state === STATE.MENU) {
+          // 首页待机呼吸与微风飘围巾动画
+          cat.scarfWave += dt * 5.2;
+          cat.runPhase += dt * 2.2;
+          cat.y = view.groundY;
+          updateBackdrop(dt, 24);
+          return;
+        }
+
+        if (game.state === STATE.PAUSED) {
+          return;
+        }
+
+        if (game.state === STATE.GAMEOVER) {
+          // 结算界面仍柔和飘雪与收尾粒子
+          cat.scarfWave += dt * 4;
+          updateBackdrop(dt, 14);
+          updateParticles(dt);
+          if (game.shakeTime > 0) game.shakeTime = Math.max(0, game.shakeTime - dt);
+          return;
+        }
+
+        // --- STATE.PLAYING ---
+        game.elapsed += dt;
+
+        // 难度随分数平滑缓慢提升（开局温和，越往后越爽快）
+        const targetSpeed = Math.min(MAX_SPEED, BASE_SPEED + Math.sqrt(game.score) * 7.8 + game.elapsed * 0.75);
+        game.speed += (targetSpeed - game.speed) * Math.min(1, dt * 3);
+
+        // 距离得分（每秒约 7-12 分，节奏明快）
+        game.distanceScore += (game.speed / 36) * dt;
+        updateScoreValue(false);
+
+        // 连击倒计时
+        if (game.combo > 0) {
+          game.comboTimer -= dt;
+          if (game.comboTimer <= 0) {
+            game.combo = 0;
+            game.comboTimer = 0;
+          }
+          updateComboUI();
+        }
+
+        // 操作提示渐隐
+        if (game.hasInteracted && game.hintAlpha > 0) {
+          game.hintAlpha = Math.max(0, game.hintAlpha - dt * 0.55);
+        }
+
+        // 震动衰减
+        if (game.shakeTime > 0) {
+          game.shakeTime = Math.max(0, game.shakeTime - dt);
+        }
+
+        // 更新背景
+        updateBackdrop(dt, game.speed);
+
+        // 更新小橘猫物理
+        if (cat.invincibleTimer > 0) cat.invincibleTimer = Math.max(0, cat.invincibleTimer - dt);
+        if (cat.hurtFaceTimer > 0) cat.hurtFaceTimer = Math.max(0, cat.hurtFaceTimer - dt);
+        if (cat.coyoteTimer > 0) cat.coyoteTimer = Math.max(0, cat.coyoteTimer - dt);
+        if (cat.jumpBufferTimer > 0) cat.jumpBufferTimer = Math.max(0, cat.jumpBufferTimer - dt);
+
+        cat.scarfWave += dt * (8 + game.speed * 0.015);
+        cat.squashX += (1 - cat.squashX) * Math.min(1, dt * 13);
+        cat.squashY += (1 - cat.squashY) * Math.min(1, dt * 13);
+        cat.spinAngle += (0 - cat.spinAngle) * Math.min(1, dt * 9);
+
+        if (cat.onGround) {
+          cat.runPhase += dt * (game.speed * 0.044);
+          cat.y = view.groundY;
+          cat.vy = 0;
+          // 奔跑扬起细微雪尘
+          if (Math.random() < dt * 7) {
+            game.particles.push({
+              x: cat.x - 14,
+              y: view.groundY - 2,
+              vx: -game.speed * 0.45 - Math.random() * 25,
+              vy: -(20 + Math.random() * 35),
+              r: 1.6 + Math.random() * 1.6,
+              color: '#e8f3ff',
+              gravity: 220,
+              life: 0.25 + Math.random() * 0.14,
+              maxLife: 0.39,
+              kind: 'snow'
+            });
+          }
+        } else {
+          const grav = cat.isFastDropping ? GRAVITY * 1.85 : GRAVITY;
+          cat.vy += grav * dt;
+          cat.y += cat.vy * dt;
+
+          // 防止跳出画面顶部之外
+          const minY = 58;
+          if (cat.y < minY) {
+            cat.y = minY;
+            if (cat.vy < 0) cat.vy = 0;
+          }
+
+          // 落地检测
+          if (cat.y >= view.groundY) {
+            const wasFastDrop = cat.isFastDropping;
+            cat.y = view.groundY;
+            cat.vy = 0;
+            cat.onGround = true;
+            cat.jumpsUsed = 0;
+            cat.isFastDropping = false;
+            cat.squashX = wasFastDrop ? 1.26 : 1.14;
+            cat.squashY = wasFastDrop ? 0.76 : 0.88;
+            spawnSnowPuff(cat.x, view.groundY, wasFastDrop ? 11 : 5, wasFastDrop ? 130 : 65);
+            if (wasFastDrop) {
+              sound.dropLand();
+            }
+            if (cat.jumpBufferTimer > 0) {
+              performFirstJump();
+            }
+          }
+        }
+
+        // 生成障碍与收集品
+        const distStep = game.speed * dt;
+        game.teaCooldown = Math.max(0, game.teaCooldown - dt);
+
+        game.nextObstacleDist -= distStep;
+        if (game.nextObstacleDist <= 0) {
+          spawnObstacle();
+        }
+
+        game.nextCollectibleDist -= distStep;
+        if (game.nextCollectibleDist <= 0) {
+          spawnCollectibleGroup();
+        }
+
+        // 更新障碍物并检测碰撞
+        const catBox = getCatHitbox();
+        for (let i = game.obstacles.length - 1; i >= 0; i--) {
+          const obs = game.obstacles[i];
+          const moveSpeed = game.speed + (obs.extraSpeed || 0);
+          obs.x -= moveSpeed * dt;
+
+          if (obs.type === 'snowball') {
+            obs.rot -= (moveSpeed / Math.max(12, obs.r)) * dt;
+          } else if (obs.type === 'puddle') {
+            obs.ripplePhase += dt * 4.2;
+          } else if (obs.type === 'chimney') {
+            obs.smokeTimer -= dt;
+            if (obs.smokeTimer <= 0) {
+              obs.smokeTimer = 0.28 + Math.random() * 0.2;
+              obs.smokePuffs.push({
+                ox: obs.w * 0.5 + (Math.random() - 0.5) * 6,
+                oy: -obs.h - 4,
+                r: 5 + Math.random() * 3,
+                life: 0.9,
+                maxLife: 0.9
+              });
+            }
+            for (let j = obs.smokePuffs.length - 1; j >= 0; j--) {
+              const p = obs.smokePuffs[j];
+              p.life -= dt;
+              p.oy -= 26 * dt;
+              p.ox -= 18 * dt;
+              p.r += 7 * dt;
+              if (p.life <= 0) obs.smokePuffs.splice(j, 1);
+            }
+          }
+
+          // 碰撞检测
+          if (!obs.hit && cat.invincibleTimer <= 0) {
+            const obsBox = getObstacleHitbox(obs);
+            if (rectsOverlap(catBox, obsBox)) {
+              obs.hit = true;
+              takeDamage();
+            }
+          }
+
+          if (obs.x + obs.w < -100) {
+            game.obstacles.splice(i, 1);
+          }
+        }
+
+        // 更新收集品并检测拾取
+        const catCenterX = cat.x;
+        const catCenterY = cat.y - 22;
+        for (let i = game.collectibles.length - 1; i >= 0; i--) {
+          const item = game.collectibles[i];
+          item.x -= game.speed * dt;
+          item.phase += dt * 4.5;
+          item.y = item.baseY + Math.sin(item.phase) * 5;
+
+          if (!item.collected) {
+            const dx = item.x - catCenterX;
+            const dy = item.y - catCenterY;
+            const pickupR = item.r + 22;
+            if (dx * dx + dy * dy <= pickupR * pickupR) {
+              if (item.type === 'star') collectStar(item);
+              else collectMilkTea(item);
+            }
+          }
+
+          if (item.collected || item.x < -60) {
+            game.collectibles.splice(i, 1);
+          }
+        }
+
+        updateParticles(dt);
+      }
+
+      function updateParticles(dt) {
+        for (let i = game.particles.length - 1; i >= 0; i--) {
+          const p = game.particles[i];
+          p.life -= dt;
+          if (p.life <= 0) {
+            game.particles.splice(i, 1);
+            continue;
+          }
+          if (p.kind === 'ring') {
+            const t = 1 - p.life / p.maxLife;
+            p.r = 10 + (p.maxR - 10) * t;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+          } else {
+            p.vy += p.gravity * dt;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+          }
+        }
+
+        for (let i = game.floatingTexts.length - 1; i >= 0; i--) {
+          const ft = game.floatingTexts[i];
+          ft.life -= dt;
+          ft.y += ft.vy * dt;
+          ft.vy *= Math.pow(0.25, dt);
+          if (ft.life <= 0) {
+            game.floatingTexts.splice(i, 1);
+          }
+        }
+      }
+
+      // ============================================================
+      // 14. Canvas 绘制（干净可爱的冬夜昆山插画风）
+      // ============================================================
+      function drawScene() {
+        ctx.save();
+        ctx.scale(canvas.width / view.width, canvas.height / view.height);
+
+        // 轻微碰撞震动
+        if (game.shakeTime > 0) {
+          const intensity = (game.shakeTime / 0.24) * game.shakeMagnitude;
+          const ox = (Math.random() - 0.5) * 2 * intensity;
+          const oy = (Math.random() - 0.5) * 2 * intensity;
+          ctx.translate(ox, oy);
+        }
+
+        drawSkyAndMoon();
+        drawFarKunshanSkyline();
+        drawMidRoofs();
+        drawSnowLayerBack();
+        drawForegroundRoof();
+        drawCollectibles();
+        drawObstacles();
+        drawCat();
+        drawParticlesAndTexts();
+        drawSnowLayerFront();
+        drawInGameHint();
+
+        ctx.restore();
+      }
+
+      function drawSkyAndMoon() {
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, view.groundY);
+        skyGrad.addColorStop(0, '#0a1328');
+        skyGrad.addColorStop(0.55, '#142548');
+        skyGrad.addColorStop(1, '#233b68');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(-16, -16, view.width + 32, view.height + 32);
+
+        // 夜空眨眼星星
+        for (const s of backdrop.twinkleStars) {
+          const alpha = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(s.phase));
+          ctx.fillStyle = `rgba(255, 247, 214, ${alpha.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 柔和的冬夜月亮
+        const moonX = view.width * 0.78;
+        const moonY = Math.max(76, view.groundY * 0.22);
+        const moonR = view.isPortrait ? 30 : 27;
+
+        const halo = ctx.createRadialGradient(moonX, moonY, moonR * 0.6, moonX, moonY, moonR * 3.1);
+        halo.addColorStop(0, 'rgba(255, 245, 206, 0.24)');
+        halo.addColorStop(0.45, 'rgba(255, 236, 179, 0.08)');
+        halo.addColorStop(1, 'rgba(255, 236, 179, 0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, moonR * 3.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#fff5d1';
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 月面上极淡的暖色阴影纹路
+        ctx.fillStyle = 'rgba(229, 204, 149, 0.25)';
+        ctx.beginPath();
+        ctx.arc(moonX - moonR * 0.26, moonY - moonR * 0.14, moonR * 0.24, 0, Math.PI * 2);
+        ctx.arc(moonX + moonR * 0.22, moonY + moonR * 0.24, moonR * 0.16, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 几朵轻薄冬夜云
+        ctx.fillStyle = 'rgba(182, 207, 245, 0.07)';
+        for (let i = 0; i < 3; i++) {
+          const cx = ((view.width + 240) - ((backdrop.cloudOffset * (0.6 + i * 0.25) + i * 230) % (view.width + 260))) - 90;
+          const cy = moonY + 18 + i * 34;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, 56 + i * 12, 11 + i * 2, 0, 0, Math.PI * 2);
+          ctx.ellipse(cx + 28, cy - 5, 34, 9, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawFarKunshanSkyline() {
+        const baseY = view.groundY - 12;
+
+        // 远处玉峰山柔和山丘剪影
+        ctx.fillStyle = '#12213e';
+        ctx.beginPath();
+        ctx.moveTo(0, baseY);
+        ctx.quadraticCurveTo(view.width * 0.18, baseY - 118, view.width * 0.42, baseY - 58);
+        ctx.quadraticCurveTo(view.width * 0.68, baseY - 148, view.width * 0.92, baseY - 64);
+        ctx.lineTo(view.width + 20, baseY - 40);
+        ctx.lineTo(view.width + 20, baseY);
+        ctx.closePath();
+        ctx.fill();
+
+        // 远处江南马头墙、屋檐与小亭剪影（两段平铺实现无缝循环）
+        const span = backdrop.farSpan;
+        for (let repeat = 0; repeat < 2; repeat++) {
+          const offsetX = repeat * span - backdrop.farScroll;
+          for (const b of backdrop.farBuildings) {
+            const x = b.x + offsetX;
+            if (x + b.w < -40 || x > view.width + 40) continue;
+            const y = baseY - b.h;
+
+            ctx.fillStyle = '#17294b';
+            ctx.fillRect(x, y, b.w, b.h + 10);
+
+            // 屋顶样式：江南马头墙 / 坡屋顶 / 小亭角
+            if (b.type === 'matou') {
+              ctx.fillRect(x - 3, y - 10, 14, 14);
+              ctx.fillRect(x + 9, y - 5, b.w - 18, 7);
+              ctx.fillRect(x + b.w - 11, y - 10, 14, 14);
+            } else if (b.type === 'pavilion') {
+              ctx.beginPath();
+              ctx.moveTo(x - 10, y + 2);
+              ctx.quadraticCurveTo(x + b.w * 0.5, y - 24, x + b.w + 10, y + 2);
+              ctx.closePath();
+              ctx.fill();
+            } else {
+              ctx.beginPath();
+              ctx.moveTo(x - 6, y + 2);
+              ctx.lineTo(x + b.w * 0.5, y - 16);
+              ctx.lineTo(x + b.w + 6, y + 2);
+              ctx.closePath();
+              ctx.fill();
+            }
+
+            // 远处微暖小窗
+            for (const w of b.windows) {
+              ctx.fillStyle = w.warm;
+              ctx.globalAlpha = 0.58;
+              ctx.fillRect(x + w.ox, y + w.oy, w.w, w.h);
+            }
+            ctx.globalAlpha = 1;
+          }
+        }
+      }
+
+      function drawMidRoofs() {
+        const baseY = view.groundY;
+        const span = backdrop.midSpan;
+
+        for (let repeat = 0; repeat < 2; repeat++) {
+          const offsetX = repeat * span - backdrop.midScroll;
+          for (const m of backdrop.midRoofs) {
+            const x = m.x + offsetX;
+            if (x + m.w < -40 || x > view.width + 40) continue;
+            const y = baseY - m.h;
+
+            // 屋身
+            ctx.fillStyle = '#1d3258';
+            ctx.fillRect(x, y, m.w, m.h + 6);
+
+            // 飞檐屋顶
+            ctx.fillStyle = '#253e6a';
+            ctx.beginPath();
+            ctx.moveTo(x - 10, y + 4);
+            ctx.lineTo(x + 12, y - m.roofH);
+            ctx.lineTo(x + m.w - 12, y - m.roofH);
+            ctx.lineTo(x + m.w + 10, y + 4);
+            ctx.closePath();
+            ctx.fill();
+
+            // 屋檐薄雪线
+            ctx.strokeStyle = 'rgba(225, 240, 255, 0.45)';
+            ctx.lineWidth = 2.5;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(x - 8, y + 2);
+            ctx.lineTo(x + 12, y - m.roofH + 1);
+            ctx.lineTo(x + m.w - 12, y - m.roofH + 1);
+            ctx.lineTo(x + m.w + 8, y + 2);
+            ctx.stroke();
+
+            // 暖黄色窗户
+            for (const w of m.windows) {
+              // 柔和窗光晕
+              ctx.fillStyle = 'rgba(255, 214, 112, 0.16)';
+              ctx.fillRect(x + w.ox - 3, y + w.oy - 3, w.w + 6, w.h + 6);
+
+              ctx.fillStyle = w.warm;
+              ctx.fillRect(x + w.ox, y + w.oy, w.w, w.h);
+
+              // 小木窗格十字
+              ctx.strokeStyle = '#6c4928';
+              ctx.lineWidth = 1.2;
+              ctx.beginPath();
+              ctx.moveTo(x + w.ox + w.w * 0.5, y + w.oy);
+              ctx.lineTo(x + w.ox + w.w * 0.5, y + w.oy + w.h);
+              ctx.moveTo(x + w.ox, y + w.oy + w.h * 0.5);
+              ctx.lineTo(x + w.ox + w.w, y + w.oy + w.h * 0.5);
+              ctx.stroke();
+            }
+
+            // 檐角小小红灯笼（冬夜江南点睛）
+            if (m.hasLantern) {
+              const lx = x + m.w - 2;
+              const ly = y + 9;
+              ctx.strokeStyle = '#ffd580';
+              ctx.lineWidth = 1;
+              ctx.beginPath();
+              ctx.moveTo(lx, y + 3);
+              ctx.lineTo(lx, ly - 3);
+              ctx.stroke();
+
+              ctx.fillStyle = 'rgba(255, 90, 90, 0.25)';
+              ctx.beginPath();
+              ctx.arc(lx, ly + 1, 9, 0, Math.PI * 2);
+              ctx.fill();
+
+              ctx.fillStyle = '#e84855';
+              ctx.beginPath();
+              ctx.ellipse(lx, ly + 1, 4.2, 5.2, 0, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+      }
+
+      function drawForegroundRoof() {
+        const y = view.groundY;
+        const h = view.height - y + 24;
+
+        // 屋顶主体深青灰瓦墙
+        const roofGrad = ctx.createLinearGradient(0, y, 0, view.height);
+        roofGrad.addColorStop(0, '#2a3e61');
+        roofGrad.addColorStop(0.28, '#1e2e4b');
+        roofGrad.addColorStop(1, '#121d33');
+        ctx.fillStyle = roofGrad;
+        ctx.fillRect(-16, y, view.width + 32, h);
+
+        // 屋檐瓦片弧线纹理
+        const tileW = 44;
+        const startX = -backdrop.tileScroll - tileW;
+        ctx.strokeStyle = 'rgba(13, 22, 41, 0.55)';
+        ctx.lineWidth = 2;
+        for (let row = 0; row < 4; row++) {
+          const ry = y + 24 + row * 24;
+          if (ry > view.height + 20) break;
+          const rowShift = (row % 2) * (tileW * 0.5);
+          for (let tx = startX - rowShift; tx < view.width + tileW; tx += tileW) {
+            ctx.beginPath();
+            ctx.arc(tx + tileW * 0.5, ry, tileW * 0.5, 0.15 * Math.PI, 0.85 * Math.PI);
+            ctx.stroke();
+          }
+        }
+
+        // 屋顶薄雪层（柔和阴影 + 洁白雪顶）
+        ctx.fillStyle = '#c8ddf5';
+        ctx.fillRect(-16, y - 2, view.width + 32, 16);
+
+        ctx.fillStyle = '#f2f7ff';
+        ctx.fillRect(-16, y - 4, view.width + 32, 11);
+
+        // 雪檐小波浪挂边
+        ctx.fillStyle = '#e4effc';
+        for (let tx = startX; tx < view.width + tileW; tx += tileW) {
+          ctx.beginPath();
+          ctx.arc(tx + 12, y + 8, 9, 0, Math.PI);
+          ctx.arc(tx + 32, y + 7, 7, 0, Math.PI);
+          ctx.fill();
+        }
+      }
+
+      function drawSnowLayerBack() {
+        for (let i = 0; i < backdrop.snowflakes.length; i += 2) {
+          const f = backdrop.snowflakes[i];
+          ctx.fillStyle = `rgba(235, 245, 255, ${(f.alpha * 0.65).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r * 0.85, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawSnowLayerFront() {
+        for (let i = 1; i < backdrop.snowflakes.length; i += 2) {
+          const f = backdrop.snowflakes[i];
+          ctx.fillStyle = `rgba(245, 250, 255, ${(f.alpha * 0.78).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawStarShape(x, y, outerR, innerR, rot) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rot);
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const r = i % 2 === 0 ? outerR : innerR;
+          const a = (Math.PI / 5) * i - Math.PI / 2;
+          const px = Math.cos(a) * r;
+          const py = Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.restore();
+      }
+
+      function drawCollectibles() {
+        for (const item of game.collectibles) {
+          if (item.collected) continue;
+
+          if (item.type === 'star') {
+            const pulse = 1 + Math.sin(item.phase * 1.4) * 0.08;
+            // 柔和暖黄光晕
+            const glow = ctx.createRadialGradient(item.x, item.y, 2, item.x, item.y, 24 * pulse);
+            glow.addColorStop(0, 'rgba(255, 224, 102, 0.5)');
+            glow.addColorStop(1, 'rgba(255, 224, 102, 0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(item.x, item.y, 24 * pulse, 0, Math.PI * 2);
+            ctx.fill();
+
+            drawStarShape(item.x, item.y, 14 * pulse, 6.8 * pulse, Math.sin(item.phase * 0.7) * 0.16);
+            ctx.fillStyle = '#ffd54f';
+            ctx.fill();
+            ctx.strokeStyle = '#c97a16';
+            ctx.lineWidth = 1.8;
+            ctx.lineJoin = 'round';
+            ctx.stroke();
+
+            // 中心高光
+            drawStarShape(item.x, item.y, 6.5 * pulse, 3.2 * pulse, Math.sin(item.phase * 0.7) * 0.16);
+            ctx.fillStyle = '#fff9d6';
+            ctx.fill();
+          } else {
+            // 热奶茶
+            const x = item.x;
+            const y = item.y;
+
+            const glow = ctx.createRadialGradient(x, y, 4, x, y, 30);
+            glow.addColorStop(0, 'rgba(255, 168, 122, 0.42)');
+            glow.addColorStop(1, 'rgba(255, 168, 122, 0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(x, y, 30, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.save();
+            ctx.translate(x, y);
+
+            // 热气波浪
+            ctx.strokeStyle = 'rgba(255, 245, 232, 0.85)';
+            ctx.lineWidth = 1.8;
+            ctx.lineCap = 'round';
+            const steamShift = Math.sin(item.phase * 1.5) * 2.5;
+            for (const sx of [-5, 4]) {
+              ctx.beginPath();
+              ctx.moveTo(sx, -16);
+              ctx.quadraticCurveTo(sx + steamShift, -22, sx - steamShift * 0.6, -27);
+              ctx.stroke();
+            }
+
+            // 吸管
+            ctx.strokeStyle = '#5c3b28';
+            ctx.lineWidth = 3.2;
+            ctx.beginPath();
+            ctx.moveTo(4, -10);
+            ctx.lineTo(8, -20);
+            ctx.stroke();
+
+            // 杯身（梯形焦糖奶茶）
+            ctx.beginPath();
+            ctx.moveTo(-11, -9);
+            ctx.lineTo(11, -9);
+            ctx.lineTo(8.5, 14);
+            ctx.lineTo(-8.5, 14);
+            ctx.closePath();
+            ctx.fillStyle = '#e0a46b';
+            ctx.fill();
+            ctx.strokeStyle = '#4a2c1a';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // 珍珠小圆点
+            ctx.fillStyle = '#3d2417';
+            for (const [px, py] of [[-4, 10], [0, 11], [4, 10]]) {
+              ctx.beginPath();
+              ctx.arc(px, py, 1.7, 0, Math.PI * 2);
+              ctx.fill();
+            }
+
+            // 牛皮纸杯套 + 小红心
+            ctx.fillStyle = '#a9683b';
+            ctx.fillRect(-9.6, -2, 19.2, 9);
+            ctx.fillStyle = '#ff6b7a';
+            ctx.beginPath();
+            ctx.arc(-2, 2.2, 2.1, 0, Math.PI * 2);
+            ctx.arc(2, 2.2, 2.1, 0, Math.PI * 2);
+            ctx.moveTo(-4, 2.8);
+            ctx.lineTo(0, 6.4);
+            ctx.lineTo(4, 2.8);
+            ctx.fill();
+
+            // 奶油白杯盖
+            ctx.fillStyle = '#fff8ee';
+            ctx.beginPath();
+            ctx.roundRect(-13, -13, 26, 5.5, 3);
+            ctx.fill();
+            ctx.strokeStyle = '#4a2c1a';
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+
+            ctx.restore();
+          }
+        }
+      }
+
+      function drawObstacles() {
+        for (const obs of game.obstacles) {
+          if (obs.type === 'puddle') {
+            drawPuddle(obs);
+          } else if (obs.type === 'chimney') {
+            drawChimney(obs);
+          } else if (obs.type === 'snowball') {
+            drawSnowball(obs);
+          }
+        }
+      }
+
+      function drawPuddle(obs) {
+        const cx = obs.x + obs.w * 0.5;
+        const cy = obs.y + 1;
+        const rx = obs.w * 0.5;
+        const ry = 7.5;
+
+        // 深蓝冰水外框（在白雪上非常醒目！）
+        ctx.fillStyle = '#183f6e';
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + 1, rx + 2, ry + 2, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 冰水主体
+        const grad = ctx.createLinearGradient(obs.x, cy - ry, obs.x + obs.w, cy + ry);
+        grad.addColorStop(0, '#3a86cc');
+        grad.addColorStop(0.5, '#63b8ff');
+        grad.addColorStop(1, '#2b6cb0');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 高光斜纹
+        ctx.strokeStyle = 'rgba(235, 249, 255, 0.85)';
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(cx - rx * 0.45, cy - 2);
+        ctx.lineTo(cx - rx * 0.12, cy - 2);
+        ctx.moveTo(cx + rx * 0.12, cy + 2);
+        ctx.lineTo(cx + rx * 0.42, cy + 2);
+        ctx.stroke();
+
+        // 微小动态水滴/涟漪提示
+        const hop = Math.abs(Math.sin(obs.ripplePhase)) * 5;
+        ctx.fillStyle = '#bce6ff';
+        ctx.beginPath();
+        ctx.arc(cx - rx * 0.25, cy - 6 - hop, 2, 0, Math.PI * 2);
+        ctx.arc(cx + rx * 0.28, cy - 5 - (5 - hop), 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawChimney(obs) {
+        const x = obs.x;
+        const y = obs.y - obs.h;
+        const w = obs.w;
+        const h = obs.h;
+
+        // 淡淡烟雾（不算碰撞箱）
+        for (const p of obs.smokePuffs) {
+          const alpha = (p.life / p.maxLife) * 0.32;
+          ctx.fillStyle = `rgba(218, 230, 248, ${alpha.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(x + p.ox, obs.y + p.oy, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 砖红老屋烟囱主体
+        ctx.fillStyle = '#9e4738';
+        ctx.strokeStyle = '#331c18';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.roundRect(x, y + 6, w, h - 4, [3, 3, 0, 0]);
+        ctx.fill();
+        ctx.stroke();
+
+        // 砖缝细节
+        ctx.strokeStyle = 'rgba(65, 25, 18, 0.45)';
+        ctx.lineWidth = 1.4;
+        for (let by = y + 18; by < obs.y - 6; by += 12) {
+          ctx.beginPath();
+          ctx.moveTo(x + 2, by);
+          ctx.lineTo(x + w - 2, by);
+          ctx.stroke();
+          const mid = ((by - y) / 12) % 2 === 0 ? w * 0.5 : w * 0.32;
+          ctx.beginPath();
+          ctx.moveTo(x + mid, by - 12);
+          ctx.lineTo(x + mid, by);
+          ctx.stroke();
+        }
+
+        // 烟囱帽檐
+        ctx.fillStyle = '#404f66';
+        ctx.strokeStyle = '#222b3a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(x - 4, y + 2, w + 8, 9, 3);
+        ctx.fill();
+        ctx.stroke();
+
+        // 烟囱顶薄雪
+        ctx.fillStyle = '#f2f7ff';
+        ctx.beginPath();
+        ctx.roundRect(x - 3, y - 2, w + 6, 6, 4);
+        ctx.fill();
+      }
+
+      function drawSnowball(obs) {
+        const cx = obs.x;
+        const cy = obs.y - obs.r + 1;
+        const r = obs.r;
+
+        // 底部冷蓝阴影
+        ctx.fillStyle = 'rgba(20, 42, 78, 0.35)';
+        ctx.beginPath();
+        ctx.ellipse(cx, obs.y + 1, r * 0.85, 4.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 滚动尾迹雪花线
+        ctx.strokeStyle = 'rgba(186, 220, 255, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(cx + r + 4, cy - 5);
+        ctx.lineTo(cx + r + 15, cy - 5);
+        ctx.moveTo(cx + r + 6, cy + 4);
+        ctx.lineTo(cx + r + 20, cy + 4);
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(obs.rot);
+
+        // 雪球主体（柔和冰蓝立体渐变 + 清晰冷蓝深描边，与地面白雪清晰区分）
+        const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.2, 0, 0, r);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.68, '#d7ebff');
+        grad.addColorStop(1, '#8fb9e8');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#385c8a';
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+
+        // 旋转漩涡纹理，一眼看出在滚动
+        ctx.strokeStyle = 'rgba(72, 118, 168, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.52, 0.3, 1.8);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.3, 3.2, 4.9);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawCat() {
+        const cat = game.cat;
+
+        // 无敌闪烁效果
+        if (cat.invincibleTimer > 0 && Math.floor(cat.invincibleTimer * 16) % 2 === 0) {
+          ctx.globalAlpha = 0.36;
+        }
+
+        // 地面阴影（随高度缩放变淡）
+        const heightAboveGround = Math.max(0, view.groundY - cat.y);
+        const shadowScale = Math.max(0.35, 1 - heightAboveGround / 220);
+        ctx.fillStyle = `rgba(14, 28, 56, ${(0.34 * shadowScale).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.ellipse(cat.x, view.groundY + 2, 22 * shadowScale, 5 * shadowScale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 快速下落速度线
+        if (cat.isFastDropping && !cat.onGround) {
+          ctx.strokeStyle = 'rgba(255, 246, 214, 0.65)';
+          ctx.lineWidth = 2;
+          ctx.lineCap = 'round';
+          for (const ox of [-16, 14]) {
+            ctx.beginPath();
+            ctx.moveTo(cat.x + ox, cat.y - 52);
+            ctx.lineTo(cat.x + ox, cat.y - 74);
+            ctx.stroke();
+          }
+        }
+
+        ctx.save();
+        ctx.translate(cat.x, cat.y);
+
+        // 跳跃/下落身体倾斜角 + 挤压拉伸
+        let tilt = 0;
+        if (!cat.onGround) {
+          if (cat.isFastDropping) tilt = 0.28;
+          else tilt = Math.max(-0.26, Math.min(0.22, cat.vy * 0.00042));
+        } else if (game.state === STATE.PLAYING) {
+          tilt = Math.sin(cat.runPhase * 2) * 0.035;
+        }
+
+        const bob = cat.onGround
+          ? (game.state === STATE.PLAYING ? Math.abs(Math.sin(cat.runPhase)) * -3.5 : Math.sin(cat.runPhase) * 1.4)
+          : 0;
+
+        ctx.translate(0, bob);
+        ctx.rotate(tilt + cat.spinAngle);
+        ctx.scale(cat.squashX, cat.squashY);
+
+        const outline = '#3a2314';
+
+        // 1. 翘起摆动的小尾巴
+        const tailWag = Math.sin(cat.scarfWave * 0.75) * 6;
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 9.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-16, -15);
+        ctx.quadraticCurveTo(-29, -20 + tailWag * 0.5, -26, -32 + tailWag);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#f59b42';
+        ctx.lineWidth = 5.6;
+        ctx.beginPath();
+        ctx.moveTo(-16, -15);
+        ctx.quadraticCurveTo(-29, -20 + tailWag * 0.5, -26, -32 + tailWag);
+        ctx.stroke();
+
+        // 尾巴尖奶白
+        ctx.fillStyle = '#fff3e0';
+        ctx.beginPath();
+        ctx.arc(-26, -32 + tailWag, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 2. 四只小短腿（跑动、跳跃、下落分姿态）
+        let backLegA = 0, frontLegA = 0;
+        if (cat.onGround && game.state === STATE.PLAYING) {
+          backLegA = Math.sin(cat.runPhase) * 8;
+          frontLegA = -backLegA;
+        } else if (!cat.onGround) {
+          backLegA = cat.isFastDropping ? -4 : -7;
+          frontLegA = cat.isFastDropping ? 5 : 8;
+        }
+
+        function drawPaw(px, py, rotDeg) {
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(rotDeg * Math.PI / 180);
+          ctx.fillStyle = '#f59b42';
+          ctx.strokeStyle = outline;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(-4.5, -2, 9, 12, 4.5);
+          ctx.fill();
+          ctx.stroke();
+          // 奶白小爪尖
+          ctx.fillStyle = '#fff3e0';
+          ctx.beginPath();
+          ctx.arc(0.5, 8.2, 3.4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 后侧两条腿
+        drawPaw(-11 - backLegA * 0.4, -10, backLegA * 3);
+        drawPaw(8 + frontLegA * 0.4, -10, frontLegA * 3);
+
+        // 3. 圆滚滚小橘猫身体
+        ctx.fillStyle = '#f59b42';
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.3;
+        ctx.beginPath();
+        ctx.ellipse(-2, -16, 18, 12.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // 奶白色圆肚子
+        ctx.fillStyle = '#fff3e0';
+        ctx.beginPath();
+        ctx.ellipse(0, -11.5, 11.5, 6.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 背部橘猫虎斑条纹
+        ctx.strokeStyle = '#cf691d';
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-10, -26.5);
+        ctx.lineTo(-8, -21);
+        ctx.moveTo(-4, -27.5);
+        ctx.lineTo(-2.5, -21.5);
+        ctx.stroke();
+
+        // 前侧两条腿
+        drawPaw(-8 + backLegA * 0.45, -9, -backLegA * 3.2);
+        drawPaw(11 - frontLegA * 0.45, -9, -frontLegA * 3.2);
+
+        // 4. 随风飘动的红围巾尾巴（画在脖子后方）
+        const scarfLift = !cat.onGround ? Math.max(-14, Math.min(18, cat.vy * 0.028)) : 0;
+        const w1 = Math.sin(cat.scarfWave) * 4.5;
+        const w2 = Math.cos(cat.scarfWave * 1.15) * 5.5;
+
+        // 上一条飘带
+        ctx.fillStyle = '#d62839';
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(4, -23);
+        ctx.quadraticCurveTo(-12, -25 - scarfLift * 0.6 + w1, -28, -21 - scarfLift + w2);
+        ctx.lineTo(-25, -14 - scarfLift + w2);
+        ctx.quadraticCurveTo(-10, -18 - scarfLift * 0.5 + w1, 5, -18);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 下一条小飘带
+        ctx.fillStyle = '#e63946';
+        ctx.beginPath();
+        ctx.moveTo(4, -21);
+        ctx.quadraticCurveTo(-9, -18 - scarfLift * 0.4 - w1 * 0.7, -21, -13 - scarfLift * 0.75 + w1);
+        ctx.lineTo(-17, -8 - scarfLift * 0.75 + w1);
+        ctx.quadraticCurveTo(-6, -13 - scarfLift * 0.3, 6, -16);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 5. Q 版大头小橘猫头部
+        const headX = 10;
+        const headY = -31;
+
+        // 左右尖耳朵
+        ctx.fillStyle = '#f59b42';
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.3;
+        ctx.beginPath();
+        ctx.moveTo(headX - 11, headY - 6);
+        ctx.lineTo(headX - 13, headY - 21);
+        ctx.lineTo(headX - 1, headY - 12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(headX + 2, headY - 12);
+        ctx.lineTo(headX + 12, headY - 21);
+        ctx.lineTo(headX + 12, headY - 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 粉嫩耳内
+        ctx.fillStyle = '#f7a5b8';
+        ctx.beginPath();
+        ctx.moveTo(headX - 10, headY - 9);
+        ctx.lineTo(headX - 10.8, headY - 17);
+        ctx.lineTo(headX - 4, headY - 12);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(headX + 4.5, headY - 12);
+        ctx.lineTo(headX + 10.2, headY - 17);
+        ctx.lineTo(headX + 10.2, headY - 9);
+        ctx.closePath();
+        ctx.fill();
+
+        // 头部圆脸
+        ctx.fillStyle = '#f59b42';
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.3;
+        ctx.beginPath();
+        ctx.ellipse(headX, headY, 15.5, 13.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // 奶白小脸颊与嘴巴区
+        ctx.fillStyle = '#fff3e0';
+        ctx.beginPath();
+        ctx.ellipse(headX + 3.5, headY + 4.5, 9.5, 6.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 额头虎斑纹
+        ctx.strokeStyle = '#cf691d';
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(headX - 4, headY - 12);
+        ctx.lineTo(headX - 4, headY - 7.5);
+        ctx.moveTo(headX, headY - 13);
+        ctx.lineTo(headX, headY - 8);
+        ctx.moveTo(headX + 4, headY - 12);
+        ctx.lineTo(headX + 4, headY - 7.5);
+        ctx.stroke();
+
+        // 眼睛（撞到瞬间变可爱 >< 表情）
+        if (cat.hurtFaceTimer > 0) {
+          ctx.strokeStyle = '#2b1b12';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(headX - 3, headY - 2);
+          ctx.lineTo(headX + 0.5, headY + 0.2);
+          ctx.lineTo(headX - 3, headY + 2.4);
+          ctx.moveTo(headX + 11, headY - 2);
+          ctx.lineTo(headX + 7.5, headY + 0.2);
+          ctx.lineTo(headX + 11, headY + 2.4);
+          ctx.stroke();
+        } else {
+          // 灵动亮晶晶大眼
+          ctx.fillStyle = '#2b1b12';
+          ctx.beginPath();
+          ctx.arc(headX - 0.8, headY - 0.5, 2.5, 0, Math.PI * 2);
+          ctx.arc(headX + 9.2, headY - 0.5, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(headX, headY - 1.4, 0.95, 0, Math.PI * 2);
+          ctx.arc(headX + 10, headY - 1.4, 0.95, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 粉腮红
+        ctx.fillStyle = 'rgba(246, 134, 152, 0.45)';
+        ctx.beginPath();
+        ctx.ellipse(headX - 4.5, headY + 3.8, 2.6, 1.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(headX + 12, headY + 3.8, 2.3, 1.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 粉鼻子与小猫嘴
+        ctx.fillStyle = '#ef7a91';
+        ctx.beginPath();
+        ctx.moveTo(headX + 4.8, headY + 2);
+        ctx.lineTo(headX + 3, headY + 4.1);
+        ctx.lineTo(headX + 6.6, headY + 4.1);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(headX + 4.8, headY + 4.2);
+        ctx.quadraticCurveTo(headX + 3.2, headY + 6.4, headX + 1.6, headY + 5.2);
+        ctx.moveTo(headX + 4.8, headY + 4.2);
+        ctx.quadraticCurveTo(headX + 6.4, headY + 6.4, headX + 8, headY + 5.2);
+        ctx.stroke();
+
+        // 6. 脖子红围巾领圈（包在头和身子之间最亮眼！）
+        ctx.fillStyle = '#e63946';
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.1;
+        ctx.beginPath();
+        ctx.roundRect(headX - 11.5, headY + 9.5, 22, 7.2, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        // 围巾暖金小条纹点缀
+        ctx.strokeStyle = '#ffd166';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(headX - 6, headY + 11.5);
+        ctx.lineTo(headX - 6, headY + 15);
+        ctx.moveTo(headX + 4, headY + 11.5);
+        ctx.lineTo(headX + 4, headY + 15);
+        ctx.stroke();
+
+        ctx.restore();
+        ctx.globalAlpha = 1;
+      }
+
+      function drawParticlesAndTexts() {
+        for (const p of game.particles) {
+          const alpha = Math.max(0, p.life / p.maxLife);
+          ctx.globalAlpha = alpha;
+          if (p.kind === 'ring') {
+            ctx.strokeStyle = p.color;
+            ctx.lineWidth = 2.6 * alpha;
+            ctx.beginPath();
+            ctx.ellipse(p.x, p.y, p.r, p.r * 0.42, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          } else if (p.kind === 'spark') {
+            drawStarShape(p.x, p.y, p.r * 1.5, p.r * 0.65, p.life * 6);
+            ctx.fillStyle = p.color;
+            ctx.fill();
+          } else {
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.globalAlpha = 1;
+
+        for (const ft of game.floatingTexts) {
+          const alpha = Math.min(1, (ft.life / ft.maxLife) * 1.35);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.font = `800 ${ft.size}px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = 'rgba(11, 21, 44, 0.82)';
+          ctx.lineJoin = 'round';
+          ctx.strokeText(ft.text, ft.x, ft.y);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+          ctx.restore();
+        }
+      }
+
+      function drawInGameHint() {
+        if (game.state !== STATE.PLAYING || game.hintAlpha <= 0.02) return;
+        const y = Math.min(view.height - 26, view.groundY + (view.height - view.groundY) * 0.46);
+        ctx.save();
+        ctx.globalAlpha = game.hintAlpha * 0.88;
+        ctx.font = '600 13px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#dce8ff';
+        ctx.fillText('点屏幕跳 · 连点二段跳 · 下滑快落', view.width * 0.5, y);
+        ctx.restore();
+      }
+
+      // ============================================================
+      // 15. 触控、鼠标与键盘输入（兼顾零延迟起跳与精准下滑快落）
+      // ============================================================
+      const gesture = {
+        active: false,
+        startY: 0,
+        consumed: false,
+        airJumpTimer: null,
+        lastTouchTime: 0
+      };
+
+      function clearPendingGesture() {
+        if (gesture.airJumpTimer !== null) {
+          clearTimeout(gesture.airJumpTimer);
+          gesture.airJumpTimer = null;
+        }
+        gesture.active = false;
+        gesture.consumed = false;
+      }
+
+      function handleCanvasPressStart(clientY) {
+        if (game.state !== STATE.PLAYING) return;
+        sound.ensureContext();
+        clearPendingGesture();
+
+        gesture.active = true;
+        gesture.startY = clientY;
+        gesture.consumed = false;
+
+        const cat = game.cat;
+        if (cat.onGround || cat.coyoteTimer > 0) {
+          // 地面立刻起跳，手感零延迟
+          performFirstJump();
+          gesture.consumed = true;
+        } else if (cat.jumpsUsed < 2) {
+          // 空中给 75ms 窗口识别下滑快落；若未下滑，抬手或到时即刻二段跳
+          gesture.airJumpTimer = setTimeout(() => {
+            gesture.airJumpTimer = null;
+            if (gesture.active && !gesture.consumed && game.state === STATE.PLAYING) {
+              performSecondJump();
+              gesture.consumed = true;
+            }
+          }, 75);
+        }
+      }
+
+      function handleCanvasPressMove(clientY) {
+        if (!gesture.active || gesture.consumed || game.state !== STATE.PLAYING) return;
+        const dy = clientY - gesture.startY;
+        if (dy >= 24) {
+          // 向下滑动 -> 立刻取消待定二段跳，执行快速下落
+          if (gesture.airJumpTimer !== null) {
+            clearTimeout(gesture.airJumpTimer);
+            gesture.airJumpTimer = null;
+          }
+          triggerFastDrop();
+          gesture.consumed = true;
+        }
+      }
+
+      function handleCanvasPressEnd(clientY) {
+        if (!gesture.active) return;
+        const dy = clientY - gesture.startY;
+        if (gesture.airJumpTimer !== null) {
+          clearTimeout(gesture.airJumpTimer);
+          gesture.airJumpTimer = null;
+        }
+        if (!gesture.consumed && game.state === STATE.PLAYING) {
+          if (dy >= 24) {
+            triggerFastDrop();
+          } else {
+            tryJump();
+          }
+        }
+        gesture.active = false;
+        gesture.consumed = false;
+      }
+
+      // 触摸事件（阻止页面滚动与双击缩放）
+      canvas.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        gesture.lastTouchTime = performance.now();
+        if (e.changedTouches && e.changedTouches.length > 0) {
+          handleCanvasPressStart(e.changedTouches[0].clientY);
+        }
+      }, { passive: false });
+
+      canvas.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        if (e.changedTouches && e.changedTouches.length > 0) {
+          handleCanvasPressMove(e.changedTouches[0].clientY);
+        }
+      }, { passive: false });
+
+      canvas.addEventListener('touchend', (e) => {
+        e.preventDefault();
+        gesture.lastTouchTime = performance.now();
+        if (e.changedTouches && e.changedTouches.length > 0) {
+          handleCanvasPressEnd(e.changedTouches[0].clientY);
+        }
+      }, { passive: false });
+
+      canvas.addEventListener('touchcancel', (e) => {
+        e.preventDefault();
+        clearPendingGesture();
+      }, { passive: false });
+
+      // 鼠标事件（避开触摸后的模拟鼠标事件）
+      canvas.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        if (performance.now() - gesture.lastTouchTime < 500) return;
+        handleCanvasPressStart(e.clientY);
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!gesture.active) return;
+        if (performance.now() - gesture.lastTouchTime < 500) return;
+        handleCanvasPressMove(e.clientY);
+      });
+
+      window.addEventListener('mouseup', (e) => {
+        if (!gesture.active) return;
+        if (performance.now() - gesture.lastTouchTime < 500) return;
+        handleCanvasPressEnd(e.clientY);
+      });
+
+      // 键盘控制
+      window.addEventListener('keydown', (e) => {
+        const code = e.code;
+        if (code === 'Space' || code === 'ArrowUp' || code === 'ArrowDown' || code === 'KeyW' || code === 'KeyS') {
+          e.preventDefault();
+        }
+        if (e.repeat) return;
+
+        if (code === 'Space' || code === 'ArrowUp' || code === 'KeyW') {
+          if (game.state === STATE.MENU) {
+            startGame();
+          } else if (game.state === STATE.PLAYING) {
+            sound.ensureContext();
+            tryJump();
+          } else if (game.state === STATE.GAMEOVER && performance.now() - game.gameOverTime > 450) {
+            startGame();
+          }
+        } else if (code === 'ArrowDown' || code === 'KeyS') {
+          if (game.state === STATE.PLAYING) {
+            triggerFastDrop();
+          }
+        } else if (code === 'KeyP' || code === 'Escape') {
+          togglePause();
+        } else if (code === 'KeyR') {
+          if (game.state === STATE.PAUSED || game.state === STATE.GAMEOVER) {
+            startGame();
+          }
+        } else if (code === 'KeyM') {
+          sound.toggleMute();
+        }
+      });
+
+      // 阻止页面级意外滚动（保留卡片内部小屏必要滚动）
+      document.addEventListener('touchmove', (e) => {
+        if (!e.target.closest('.card')) {
+          e.preventDefault();
+        }
+      }, { passive: false });
+
+      // 按钮绑定（全部独立拦截，不穿透画布）
+      function bindButton(el, handler) {
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          handler();
+        });
+      }
+
+      bindButton(startBtn, startGame);
+      bindButton(resumeBtn, resumeGame);
+      bindButton(pauseRestartBtn, startGame);
+      bindButton(hudRestartBtn, startGame);
+      bindButton(pauseBtn, togglePause);
+      bindButton(muteBtn, () => sound.toggleMute());
+      bindButton(menuMuteBtn, () => sound.toggleMute());
+      bindButton(playAgainBtn, () => {
+        if (performance.now() - game.gameOverTime > 260) {
+          startGame();
+        }
+      });
+
+      // 切后台自动暂停，防止时间跳变或误死
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && game.state === STATE.PLAYING) {
+          pauseGame();
+        }
+      });
+
+      window.addEventListener('blur', () => {
+        if (game.state === STATE.PLAYING) {
+          pauseGame();
+        }
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('orientationchange', () => {
+        setTimeout(resizeCanvas, 80);
+      });
+
+      // ============================================================
+      // 16. 唯一主循环启动与初始化
+      // ============================================================
+      function initUI() {
+        startBestBanner.textContent = `历史最高分：${game.bestScore}`;
+        bestText.textContent = `最高 ${game.bestScore}`;
+        hudRestartBtn.innerHTML = ICONS.restart;
+        updateMuteButtons();
+        updatePauseButton();
+        renderHearts(false);
+        resizeCanvas();
+      }
+
+      let lastFrameTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(Math.max((now - lastFrameTime) / 1000, 0), 0.05);
+        lastFrameTime = now;
+
+        updateGame(dt);
+        drawScene();
+        requestAnimationFrame(loop);
+      }
+
+      initUI();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
