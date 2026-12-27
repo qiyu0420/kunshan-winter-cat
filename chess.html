@@ -8,7 +8,7 @@
 <meta name="format-detection" content="telephone=no">
 <meta name="theme-color" content="#1d1528">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%233d2416'/%3E%3Ctext x='32' y='45' font-size='36' text-anchor='middle'%3E%F0%9F%90%B1%3C/text%3E%3C/svg%3E">
-<!-- build: 20261226-v5-round-avatar-zero-drift -->
+<!-- build: 20261227-v6-companion-fullbody-verified -->
 <title>小橘猫国际象棋</title>
 <style>
 :root{
@@ -16,6 +16,14 @@
   --panel:rgba(48,30,36,.78); --panel2:rgba(66,42,46,.94); --line:rgba(255,220,180,.18);
   --text:#fbeedd; --sub:#d9bfa3; --accent:#ff9a3c; --accent2:#ffcf7a; --danger:#ff5d5d; --good:#7bd389;
   --btn:rgba(255,236,210,.14); --btnText:#fff3e2; --shadow:0 6px 20px rgba(0,0,0,.35);
+  --char-h:clamp(54px,calc(100vh - min(96vw,56vh) - 218px),120px);
+}
+@supports (height:100dvh){
+  :root{ --char-h:clamp(54px,calc(100dvh - min(96vw,56dvh) - 218px),120px); }
+}
+body.mode-online{ --char-h:clamp(50px,calc(100vh - min(96vw,56vh) - 250px),116px); }
+@supports (height:100dvh){
+  body.mode-online{ --char-h:clamp(50px,calc(100dvh - min(96vw,56dvh) - 250px),116px); }
 }
 body.theme-marble{ --bg1:#23262f; --bg2:#4a4e5a; --glow:rgba(230,230,255,.18); --panel:rgba(40,43,52,.78); --panel2:rgba(56,60,72,.94); --accent:#e8b86a; --accent2:#f5dcaa; --sub:#c9ccd6; }
 body.theme-candy{ --bg1:#ffcfe1; --bg2:#fff0f6; --glow:rgba(255,255,255,.55); --panel:rgba(255,255,255,.78); --panel2:rgba(255,244,249,.96); --line:rgba(200,90,130,.2);
@@ -68,42 +76,71 @@ body.theme-candy .home-title h1{background:linear-gradient(180deg,#ff8fb8,#d8457
   .big-btn{padding:11px;font-size:17px;}
 }
 
-/* ---------- 对局页：严格 minmax(0,1fr) + min-width:0 锁死宽度（杜绝走棋记录/吃子撑宽导致棋盘右偏），左上角统一圆形头像 + 说话气泡 ---------- */
+/* ---------- 对局页：严格 minmax(0,1fr) + min-width:0 锁死宽度，棋盘下方桌边站立全身陪玩角色 + 椭圆脚影 + 说话气泡 ---------- */
 #game{flex-direction:column;z-index:2;overflow:hidden;}
 .topbar{display:flex;align-items:center;gap:8px;padding:4px 8px;height:44px;flex:none;}
 .topbar button{padding:6px 11px;font-size:15px;border-radius:12px;}
 #modeLabel{flex:1;min-width:0;text-align:center;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 #modeLabel small{display:block;font-weight:400;font-size:11px;color:var(--sub);}
-.game-body{flex:1;min-height:0;min-width:0;width:100%;max-width:100%;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:54px auto minmax(0,1fr) auto auto;
-  grid-template-areas:"comp" "opp" "stage" "me" "panel";gap:4px;padding:0 6px 6px;}
+.game-body{flex:1;min-height:0;min-width:0;width:100%;max-width:100%;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto auto;
+  grid-template-areas:"opp" "stage" "comp" "me" "panel";gap:4px;padding:0 6px 6px;}
 #compRow{grid-area:comp;min-width:0;} #seatOpp{grid-area:opp;min-width:0;} #stage{grid-area:stage;min-width:0;} #seatMe{grid-area:me;min-width:0;} .panel{grid-area:panel;min-width:0;}
 
-/* 左上角陪玩栏（3D 与 2D 统一）：左上角圆形头像 + 右侧说话气泡 + 最右视角按钮，固定高度不挡棋盘、不挡按钮 */
-#compRow{position:relative;display:flex;align-items:center;gap:8px;height:54px;padding:0 2px;flex:none;overflow:visible;z-index:6;}
-.comp-avatar-wrap{position:relative;width:50px;height:50px;flex:none;border-radius:50%;padding:2px;background:linear-gradient(135deg,var(--accent2),var(--accent));
-  box-shadow:0 3px 10px rgba(0,0,0,.34);cursor:pointer;transition:transform .15s, box-shadow .2s;}
-.comp-avatar-wrap:active{transform:scale(.93);}
-#compRow.side-opp .comp-avatar-wrap{background:linear-gradient(135deg,#ff9a8b,#e63e3e);box-shadow:0 0 12px rgba(255,90,80,.48);}
-#stageAvatar{width:100%;height:100%;border-radius:50%;display:block;background:radial-gradient(circle at 50% 35%,rgba(255,235,205,.32),rgba(42,24,38,.78));}
-.comp-side-tag{display:none;}
-.comp-mid{flex:1;min-width:0;height:100%;display:flex;align-items:center;justify-content:space-between;gap:6px;}
-.comp-controls{display:flex;gap:5px;flex:none;align-items:center;}
-.comp-controls button{padding:6px 9px;font-size:12px;font-weight:600;border-radius:11px;background:var(--panel);white-space:nowrap;}
+/* 棋盘下方陪伴区（3D 与 2D 统一，不进 3D 场景、不挡棋盘、不挡按钮，矮屏自动按比例缩小） */
+#compRow{position:relative;display:flex;align-items:flex-end;gap:10px;height:calc(var(--char-h) + 12px);padding:10px 6px 2px;flex:none;overflow:visible;z-index:6;}
+#compRow.side-opp{flex-direction:row-reverse;}
+.comp-char-wrap{position:relative;height:var(--char-h);width:calc(var(--char-h) * 323 / 440);aspect-ratio:323/440;flex:none;cursor:pointer;}
+.comp-shadow{position:absolute;left:50%;bottom:-3px;width:80%;height:13px;transform:translate3d(-50%,0,0);border-radius:50%;
+  background:radial-gradient(ellipse at 50% 50%,rgba(8,3,12,.52) 0%,rgba(8,3,12,.25) 52%,rgba(8,3,12,0) 78%);pointer-events:none;z-index:1;will-change:transform,opacity;}
+body.theme-candy .comp-shadow{background:radial-gradient(ellipse at 50% 50%,rgba(135,45,82,.34) 0%,rgba(135,45,82,.15) 52%,rgba(135,45,82,0) 78%);}
+body.theme-star .comp-shadow{background:radial-gradient(ellipse at 50% 50%,rgba(2,4,18,.62) 0%,rgba(15,25,75,.28) 52%,rgba(2,4,18,0) 78%);}
+#stageCharCanvas{position:relative;z-index:2;width:100%;height:100%;display:block;transform-origin:50% 88%;will-change:transform;}
+.comp-mid{flex:1;min-width:0;height:var(--char-h);display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding-top:2px;}
+#compRow.side-opp .comp-mid{align-items:flex-end;}
+.comp-controls{width:100%;display:flex;gap:6px;flex:none;align-items:center;justify-content:flex-end;}
+#compRow.side-opp .comp-controls{justify-content:flex-start;}
+.comp-controls button{padding:5px 9px;font-size:12px;font-weight:600;border-radius:11px;background:var(--panel);white-space:nowrap;}
 #btnRetry3D{display:none;background:linear-gradient(180deg,var(--accent2),var(--accent));color:#3a1a05;border:none;font-weight:700;}
 body.theme-candy #btnRetry3D{color:#fff;}
 #btnFlip{display:none;}
 
-/* 对局内角色说话气泡：紧邻左上角圆形头像右侧，绝不盖住棋盘与按钮 */
-#stageBubble{position:relative;flex:1;min-width:0;max-width:100%;margin:0;padding:5px 10px;font-size:13px;line-height:1.28;pointer-events:none;transform-origin:0 50%;}
-#stageBubble::after{left:-5px;top:50%;margin-top:-5px;bottom:auto;}
+/* 对局内角色说话气泡：从全身角色头旁冒出，绝不盖住棋盘与底部按钮 */
+#stageBubble{position:relative;max-width:100%;margin:0;padding:6px 11px;font-size:13.5px;line-height:1.32;pointer-events:none;transform-origin:0 28%;}
+#stageBubble::after{left:-5px;top:13px;bottom:auto;}
+#compRow.side-opp #stageBubble{transform-origin:100% 28%;}
+#compRow.side-opp #stageBubble::after{left:auto;right:-5px;top:13px;bottom:auto;}
 
-/* 横屏：左上角圆形头像+气泡、左下大棋盘；右侧对手/我方/操作面板 */
+/* 矮屏自适应紧凑布局：全身角色自动缩小，同时气泡与视角按钮横向并排，绝不挤压棋盘 */
+@media (max-height:690px) and (orientation:portrait){
+  .topbar{height:38px;padding:2px 8px;}
+  .game-body{gap:3px;padding:0 6px 4px;}
+  #compRow{height:calc(var(--char-h) + 8px);padding:6px 4px 2px;gap:8px;}
+  .comp-mid{flex-direction:row;align-items:center;justify-content:space-between;gap:6px;padding-top:0;}
+  #compRow.side-opp .comp-mid{flex-direction:row-reverse;}
+  .comp-controls{width:auto;}
+  .comp-controls button{padding:4px 8px;font-size:11.5px;}
+  #stageBubble{flex:1;min-width:0;padding:4px 9px;font-size:12.5px;transform-origin:0 50%;}
+  #stageBubble::after{top:50%;margin-top:-5px;}
+  #compRow.side-opp #stageBubble{transform-origin:100% 50%;}
+  #compRow.side-opp #stageBubble::after{top:50%;margin-top:-5px;}
+}
+
+/* 横屏：左侧整高大棋盘；右侧对手/桌边全身陪玩角色+气泡/我方/操作面板 */
 @media (orientation:landscape){
-  .game-body{grid-template-columns:minmax(0,1fr) minmax(250px,35%);grid-template-rows:52px auto auto minmax(0,1fr);
-    grid-template-areas:"comp opp" "stage opp" "stage me" "stage panel";gap:5px;padding:0 8px 6px;}
-  .topbar{height:40px;padding:3px 10px;}
-  #compRow{height:52px;}
-  .comp-avatar-wrap{width:46px;height:46px;}
+  #game{ --char-h:clamp(52px,calc(100vh - 266px),104px); }
+  body.mode-online #game{ --char-h:clamp(48px,calc(100vh - 296px),92px); }
+  .game-body{grid-template-columns:minmax(0,1fr) minmax(254px,36%);grid-template-rows:auto auto auto minmax(0,1fr);
+    grid-template-areas:"stage opp" "stage comp" "stage me" "stage panel";gap:5px;padding:0 8px 6px;}
+  .topbar{height:38px;padding:2px 10px;}
+  #compRow{height:calc(var(--char-h) + 8px);padding:6px 4px 2px;gap:8px;}
+  .comp-controls button{padding:4px 8px;font-size:11.5px;}
+  #stageBubble{padding:5px 9px;font-size:12.5px;}
+}
+@media (orientation:landscape) and (max-height:380px){
+  .comp-mid{flex-direction:row;align-items:center;gap:5px;padding-top:0;}
+  #compRow.side-opp .comp-mid{flex-direction:row-reverse;}
+  .comp-controls{width:auto;}
+  #stageBubble{flex:1;min-width:0;}
 }
 
 #stage{position:relative;min-height:0;min-width:0;width:100%;border-radius:16px;overflow:hidden;touch-action:none;background:rgba(0,0,0,.06);}
@@ -158,6 +195,13 @@ body.theme-candy .turn-badge{color:#fff;}
 @media (orientation:landscape){ #moveList{white-space:normal;overflow-y:auto;flex:1;min-height:36px;line-height:1.5;} }
 .actions{display:flex;gap:6px;min-width:0;}
 .actions button{flex:1;min-width:0;padding:11px 4px;font-size:15px;font-weight:600;border-radius:14px;}
+@media (max-height:690px) and (orientation:portrait){
+  .seat{min-height:38px;padding:3px 8px;}
+  .seat-icon{width:26px;height:26px;font-size:15px;}
+  .seat-name{font-size:14px;}
+  #moveList{min-height:30px;padding:5px 8px;font-size:13px;}
+  .actions button{padding:8px 4px;font-size:14px;border-radius:12px;}
+}
 .chat-bar{display:none;gap:5px;overflow-x:auto;scrollbar-width:none;max-width:100%;min-width:0;}
 .chat-bar::-webkit-scrollbar{display:none;}
 .chat-bar button{flex:none;padding:6px 10px;font-size:14px;border-radius:12px;white-space:nowrap;}
@@ -235,20 +279,6 @@ input.code{width:100%;font-size:28px;letter-spacing:8px;text-align:center;paddin
       <button id="btnSettings">⚙️</button>
     </header>
     <div class="game-body">
-      <div id="compRow">
-        <div class="comp-avatar-wrap" id="stageAvatarWrap">
-          <canvas id="stageAvatar" width="128" height="128"></canvas>
-          <span class="comp-side-tag" id="compSideTag">站你这边</span>
-        </div>
-        <div class="comp-mid">
-          <div id="stageBubble" class="bubble"></div>
-          <div class="comp-controls">
-            <button id="btnRetry3D">🔄 重试加载 3D</button>
-            <button id="btnFlip">⇅ 翻转</button>
-            <button id="btnView">⟲ 回到默认视角</button>
-          </div>
-        </div>
-      </div>
       <div class="seat" id="seatOpp">
         <div class="seat-icon" id="oppIcon">🤖</div>
         <div class="seat-info">
@@ -265,6 +295,20 @@ input.code{width:100%;font-size:28px;letter-spacing:8px;text-align:center;paddin
         <div id="statusBanner">将军！</div>
         <div id="err3D"></div>
         <div id="loadingBoard"><div class="spinner"></div><div id="loadingText">正在加载 3D 棋盘（线路 1/3）…</div></div>
+      </div>
+      <div id="compRow">
+        <div class="comp-char-wrap" id="stageCharWrap">
+          <div class="comp-shadow" id="stageCharShadow"></div>
+          <canvas id="stageCharCanvas" width="323" height="440"></canvas>
+        </div>
+        <div class="comp-mid">
+          <div id="stageBubble" class="bubble"></div>
+          <div class="comp-controls">
+            <button id="btnRetry3D">🔄 重试加载 3D</button>
+            <button id="btnFlip">⇅ 翻转</button>
+            <button id="btnView">⟲ 回到默认视角</button>
+          </div>
+        </div>
       </div>
       <div class="seat" id="seatMe">
         <div class="seat-icon" id="meIcon">♟️</div>
@@ -1177,6 +1221,15 @@ var Chars = (function () {
     var blink = st.blink, mood = st.mood;
     c.lineCap = 'round';
     [lx, rx].forEach(function (x, idx) {
+      if (mood === 'sad') {
+        c.strokeStyle = opt.lash; c.lineWidth = (opt.lw || 1) * 1.05;
+        c.beginPath();
+        var dir = idx === 0 ? 1 : -1;
+        c.moveTo(x - opt.w, y - opt.h * 0.25 * dir);
+        c.quadraticCurveTo(x, y + opt.h * 0.65, x + opt.w, y + opt.h * 0.25 * dir);
+        c.stroke();
+        return;
+      }
       if (blink || mood === 'happy') {
         c.strokeStyle = opt.lash; c.lineWidth = opt.lw || 1;
         c.beginPath();
@@ -1192,7 +1245,7 @@ var Chars = (function () {
     });
   }
 
-  /* ---------- 秋棠：直接嵌入裁剪去背后的成女参考图（保持原始宽高比，禁止拉伸） ---------- */
+  /* ---------- 秋棠：直接嵌入裁剪去背后的成女参考图（保持原始宽高比，禁止拉伸变形） ---------- */
   var qiutangImg = new Image();
   var qiutangReady = false;
   var qiutangCbs = [];
@@ -1207,22 +1260,19 @@ var Chars = (function () {
     else qiutangCbs.push(cb);
   }
 
-  function drawQiutang(c, t, st) {
+  function drawQiutang(c, t, st, isStage) {
     if (!qiutangReady) return;
-    var br = Math.sin(t * 1.9) * 1.2;
-    var bob = (st.bounce || 0) * 3.5;
-    var scY = 1 + Math.sin(t * 1.9) * 0.008;
-    // 在 [0, 0, 100, 136] 的自然比例框内绘制（与 323x440 的 0.734 宽高比完全一致）
+    // 对局陪伴区由外层整图刚体位移/旋转驱动小动作；首页与结算保留柔和呼吸浮动，全程 1:1 严禁拉伸
+    var dy = isStage ? 0 : (Math.sin(t * 1.9) * 0.5 - (st.bounce || 0) * 3.0);
     c.save();
-    c.translate(50, 136 - bob + br * 0.4);
-    c.scale(1, scY);
-    c.drawImage(qiutangImg, -50, -136, 100, 136);
+    c.translate(50, 136.22 + dy);
+    c.drawImage(qiutangImg, -50, -136.22, 100, 136.22);
     c.restore();
   }
 
   /* ---------- 小橘猫：戴红围巾 ---------- */
-  function drawCat(c, t, st) {
-    var br = Math.sin(t * 2) * 1.2, tail = Math.sin(t * 1.6) * 8, ear = st.earTwitch || 0;
+  function drawCat(c, t, st, isStage) {
+    var br = isStage ? 0 : (Math.sin(t * 2) * 1.2), tail = Math.sin(t * 1.6) * 8, ear = st.earTwitch || 0;
     var og = c.createLinearGradient(0, 80, 0, 200); og.addColorStop(0, '#ffab55'); og.addColorStop(1, '#ea7a24');
     // 尾巴
     c.strokeStyle = '#ef8a33'; c.lineWidth = 10; c.lineCap = 'round';
@@ -1232,12 +1282,16 @@ var Chars = (function () {
     // 身体
     c.fillStyle = og; ell(c, 50, 166 - br * .3, 29, 30 + br * .3); c.fill();
     c.fillStyle = '#fff1dd'; ell(c, 50, 172, 16, 20); c.fill();
-    c.fillStyle = '#fff1dd'; ell(c, 40, 194, 7.5, 5); c.fill(); ell(c, 60, 194, 7.5, 5); c.fill();
-    c.strokeStyle = '#e8b890'; c.lineWidth = .8; [38, 41, 58, 61].forEach(function (x) { c.beginPath(); c.moveTo(x, 192); c.lineTo(x, 196); c.stroke(); });
+    c.fillStyle = '#fff1dd';
+    if (st.mood !== 'sad') ell(c, 40, 194, 7.5, 5);
+    c.fill();
+    c.beginPath(); ell(c, 60, 194, 7.5, 5); c.fill();
+    c.strokeStyle = '#e8b890'; c.lineWidth = .8;
+    (st.mood === 'sad' ? [58, 61] : [38, 41, 58, 61]).forEach(function (x) { c.beginPath(); c.moveTo(x, 192); c.lineTo(x, 196); c.stroke(); });
     c.save(); c.translate(0, -br);
     // 耳朵
     [[-1, 28, 0], [1, 72, 0]].forEach(function (e) {
-      var s = e[0], x = e[1], rot = (s < 0 ? -ear : ear * .3) * .25;
+      var s = e[0], x = e[1], rot = (s < 0 ? -ear : ear * .3) * .25 + (st.mood === 'sad' ? s * 0.22 : 0);
       c.save(); c.translate(x, 92); c.rotate(rot);
       c.fillStyle = '#f08e38'; c.beginPath(); c.moveTo(-s * 6, 8); c.lineTo(s * -2, -20); c.lineTo(s * 14, 0); c.closePath(); c.fill();
       c.fillStyle = '#ffb1b8'; c.beginPath(); c.moveTo(-s * 2.5, 5); c.lineTo(s * -1, -13); c.lineTo(s * 8.5, 1); c.closePath(); c.fill();
@@ -1261,9 +1315,16 @@ var Chars = (function () {
     c.fillStyle = '#ff8c9b'; c.beginPath(); c.moveTo(47.5, 118.5); c.lineTo(52.5, 118.5); c.lineTo(50, 121.5); c.closePath(); c.fill();
     c.strokeStyle = '#6a3a1a'; c.lineWidth = 1.1;
     if (st.talk > 0) { c.fillStyle = '#c4505a'; ell(c, 50, 125.5, 2.6, 1 + st.talk * 2); c.fill(); }
+    else if (st.mood === 'sad') { c.beginPath(); c.moveTo(46, 125.5); c.quadraticCurveTo(50, 122.5, 54, 125.5); c.stroke(); }
     else { c.beginPath(); c.moveTo(50, 121.5); c.quadraticCurveTo(48, 125, 45.5, 123.5); c.moveTo(50, 121.5); c.quadraticCurveTo(52, 125, 54.5, 123.5); c.stroke(); }
     c.strokeStyle = 'rgba(90,50,20,.6)'; c.lineWidth = .7;
     [[-1, 121], [-1, 125], [1, 121], [1, 125]].forEach(function (w) { c.beginPath(); c.moveTo(50 + w[0] * 10, w[1]); c.lineTo(50 + w[0] * 26, w[1] + (w[1] - 123) * 1.6); c.stroke(); });
+    // 输棋时小猫爪捂脸
+    if (st.mood === 'sad') {
+      c.fillStyle = '#f2923c';
+      c.beginPath(); c.moveTo(25, 145); c.quadraticCurveTo(26, 120, 39, 112); c.quadraticCurveTo(46, 114, 43, 124); c.quadraticCurveTo(36, 138, 33, 148); c.closePath(); c.fill();
+      c.fillStyle = '#fff1dd'; ell(c, 40, 114, 6.5, 5.2, -0.3); c.fill();
+    }
     c.restore();
     // 红围巾
     c.fillStyle = '#e03a36'; c.beginPath(); c.moveTo(24, 134 - br); c.quadraticCurveTo(50, 146 - br, 76, 134 - br); c.lineTo(76, 142 - br); c.quadraticCurveTo(50, 154 - br, 24, 142 - br); c.closePath(); c.fill();
@@ -1274,11 +1335,13 @@ var Chars = (function () {
   }
 
   /* ---------- 小雪人：戴围巾 ---------- */
-  function drawSnow(c, t, st) {
-    var br = Math.sin(t * 1.8) * 1, arm = Math.sin(t * 1.4) * 5;
+  function drawSnow(c, t, st, isStage) {
+    var br = isStage ? 0 : (Math.sin(t * 1.8) * 1), arm = Math.sin(t * 1.4) * 5;
     function ball(x, y, r) { var g = c.createRadialGradient(x - r * .35, y - r * .4, r * .2, x, y, r); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#cfe0f2'); c.fillStyle = g; ell(c, x, y, r, r); c.fill(); }
     c.strokeStyle = '#7a4c2a'; c.lineWidth = 2; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(30, 122); c.lineTo(10, 104 - arm); c.moveTo(18, 111 - arm * .6); c.lineTo(12, 116 - arm * .5); c.moveTo(15, 108 - arm * .8); c.lineTo(11, 98 - arm); c.stroke();
+    if (st.mood !== 'sad') {
+      c.beginPath(); c.moveTo(30, 122); c.lineTo(10, 104 - arm); c.moveTo(18, 111 - arm * .6); c.lineTo(12, 116 - arm * .5); c.moveTo(15, 108 - arm * .8); c.lineTo(11, 98 - arm); c.stroke();
+    }
     c.beginPath(); c.moveTo(70, 122); c.lineTo(90, 106 + arm); c.moveTo(82, 113 + arm * .6); c.lineTo(88, 118 + arm * .5); c.moveTo(86, 109 + arm * .8); c.lineTo(91, 100 + arm); c.stroke();
     ball(50, 168, 30); ball(50, 122 - br * .4, 22.5);
     c.fillStyle = '#2a2a33'; [112, 124, 136].forEach(function (y) { ell(c, 50, y - br * .4, 2, 2); c.fill(); });
@@ -1296,7 +1359,13 @@ var Chars = (function () {
     c.fillStyle = 'rgba(255,130,150,.4)'; ell(c, 38, 88, 3.4, 2); c.fill(); ell(c, 62, 88, 3.4, 2); c.fill();
     c.fillStyle = '#ff8a2a'; c.beginPath(); c.moveTo(50, 85); c.lineTo(64, 88.5); c.lineTo(50, 90); c.closePath(); c.fill();
     if (st.talk > 0) { c.fillStyle = '#3a3a44'; ell(c, 50, 94.5, 2.4, .8 + st.talk * 1.6); c.fill(); }
+    else if (st.mood === 'sad') { c.strokeStyle = '#2a2a33'; c.lineWidth = 1.3; c.beginPath(); c.moveTo(46, 95.5); c.quadraticCurveTo(50, 93, 54, 95.5); c.stroke(); }
     else { c.fillStyle = '#2a2a33'; [[45, 93], [47.5, 94.6], [50, 95.2], [52.5, 94.6], [55, 93]].forEach(function (p) { ell(c, p[0], p[1], .8, .8); c.fill(); }); }
+    // 输棋时小树枝捂脸
+    if (st.mood === 'sad') {
+      c.strokeStyle = '#7a4c2a'; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(30, 120); c.lineTo(42, 84); c.moveTo(42, 84); c.lineTo(39, 78); c.moveTo(42, 84); c.lineTo(47, 80); c.stroke();
+    }
     c.restore();
     // 围巾（红白条纹）
     c.fillStyle = '#e2473f'; c.beginPath(); c.moveTo(31, 98 - br); c.quadraticCurveTo(50, 108 - br, 69, 98 - br); c.lineTo(69, 106 - br); c.quadraticCurveTo(50, 116 - br, 31, 106 - br); c.closePath(); c.fill();
@@ -1373,7 +1442,7 @@ var Chars = (function () {
   };
 
   var LIST = [
-    { id: 'qiutang', name: '秋棠', desc: '向日葵发饰的橙发姐姐', draw: drawQiutang, isImg: true, bust: [0, 0, 100, 136], full: [0, 0, 100, 136] },
+    { id: 'qiutang', name: '秋棠', desc: '向日葵发饰的橙发姐姐', draw: drawQiutang, isImg: true, bust: [0, 0, 100, 136.22], full: [0, 0, 100, 136.22] },
     { id: 'cat', name: '小橘猫', desc: '戴红围巾的橘猫', draw: drawCat, bust: [14, 66, 76, 104], full: [8, 64, 88, 136] },
     { id: 'snow', name: '小雪人', desc: '戴围巾的雪人', draw: drawSnow, bust: [18, 42, 64, 88], full: [6, 40, 88, 160] }
   ];
@@ -1385,12 +1454,17 @@ var Chars = (function () {
     if (!this.blink && t > this.nextBlink) { this.blink = true; this.blinkEnd = t + 0.13; }
     if (this.blink && t > this.blinkEnd) { this.blink = false; this.nextBlink = t + 2 + Math.random() * 3; }
     this.talk = t < this.talkUntil ? Math.abs(Math.sin(t * 14)) : 0;
-    if (t > this.moodUntil) this.mood = 'idle';
+    if (this.moodUntil !== Infinity && t > this.moodUntil) this.mood = 'idle';
     if (t > this.nextEar) { this.earTwitch = 1; this.nextEar = t + 2 + Math.random() * 4; }
     this.earTwitch *= 0.9;
     this.bounce = Math.max(0, (this.bounce || 0) * 0.93);
   };
-  State.prototype.say = function (t, mood, dur) { this.talkUntil = t + Math.min(1.6, dur || 1.2); this.mood = mood || 'idle'; this.moodUntil = t + 3; this.bounce = 1; };
+  State.prototype.say = function (t, mood, dur, holdMood) {
+    this.talkUntil = t + Math.min(1.6, dur || 1.2);
+    this.mood = mood || 'idle';
+    this.moodUntil = holdMood ? Infinity : (t + 3);
+    this.bounce = 1;
+  };
 
   function render(canvas, charId, t, st, mode) {
     var ch = get(charId), cw = canvas.clientWidth, chh = canvas.clientHeight;
@@ -1404,46 +1478,7 @@ var Chars = (function () {
     var ox = (W - box[2] * s) / 2 - box[0] * s, oy = (mode === 'bust' ? (H - box[3] * s) / 2 : H - box[3] * s) - box[1] * s;
     c.setTransform(s, 0, 0, s, ox, oy);
     st.update(t);
-    ch.draw(c, t, st);
-  }
-
-  // 圆形头像绘制（对局左上角专用，3D 与 2D 模式统一：秋棠裁原图头部、小橘猫/小雪人特写头部）
-  function renderAvatar(canvas, charId, t, st) {
-    var ch = get(charId), cw = canvas.clientWidth, chh = canvas.clientHeight;
-    if (!cw || !chh) return;
-    var W = Math.round(cw * DPR), H = Math.round(chh * DPR);
-    if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
-    var c = canvas.getContext('2d');
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    c.clearRect(0, 0, W, H);
-    st.update(t);
-    c.save();
-    c.beginPath();
-    c.arc(W / 2, H / 2, Math.min(W, H) / 2, 0, Math.PI * 2);
-    c.clip();
-    // 暖色柔和头像底色
-    var bg = c.createRadialGradient(W * 0.5, H * 0.35, W * 0.08, W * 0.5, H * 0.5, W * 0.65);
-    if (charId === 'snow') { bg.addColorStop(0, '#36588c'); bg.addColorStop(1, '#192a4d'); }
-    else if (charId === 'cat') { bg.addColorStop(0, '#5a3524'); bg.addColorStop(1, '#2c1814'); }
-    else { bg.addColorStop(0, '#5a342a'); bg.addColorStop(1, '#261420'); }
-    c.fillStyle = bg;
-    c.fillRect(0, 0, W, H);
-    var bob = (st.bounce || 0) * (H * 0.035);
-    if (ch.isImg) {
-      if (qiutangReady) {
-        // 精准裁剪 323x440 原图头部区域 (91, 0, 146, 146)：完整保留呆毛、琥珀眼、小雀斑与向日葵发饰，正方形原比例不拉伸
-        c.drawImage(qiutangImg, 91, 0, 146, 146, 0, H * 0.02 - bob, W, H);
-      }
-    } else {
-      // 小橘猫头部 [14, 68, 72, 80]；小雪人头部 [18, 44, 64, 74]
-      var box = charId === 'cat' ? [14, 68, 72, 80] : [18, 44, 64, 74];
-      var s = Math.min(W / box[2], H / box[3]) * 0.96;
-      var ox = (W - box[2] * s) / 2 - box[0] * s;
-      var oy = (H - box[3] * s) / 2 - box[1] * s - bob;
-      c.setTransform(s, 0, 0, s, ox, oy);
-      ch.draw(c, t, st);
-    }
-    c.restore();
+    ch.draw(c, t, st, mode === 'stage');
   }
 
   var recent = {};
@@ -1454,7 +1489,7 @@ var Chars = (function () {
     do { l = pick(pool); n++; } while (pool.length > 1 && l === last && n < 10);
     recent[key] = l; return l;
   }
-  return { LIST: LIST, get: get, render: render, renderAvatar: renderAvatar, onQiutangReady: onQiutangReady, State: State, line: line };
+  return { LIST: LIST, get: get, render: render, onQiutangReady: onQiutangReady, State: State, line: line };
 })();
 
 
@@ -2936,6 +2971,8 @@ var App = (function () {
     heroSt: new Chars.State(),
     stageCharSt: new Chars.State(),
     resSt: new Chars.State(),
+    compAct: { type: 'idle', start: 0 },
+    lastFinish: null,
     retrying3D: false,
     stageBubbleEnd: 0,
     oppShoutEnd: 0,
@@ -2982,9 +3019,93 @@ var App = (function () {
     var isOpp = state.mode === 'pvp' ? (sideColor === E.BLACK) : (sideColor !== state.myColor);
     state.compOpp = isOpp;
     $('compRow').classList.toggle('side-opp', isOpp);
-    var tag = state.mode === 'pvp' ? (isOpp ? '黑方侧' : '白方侧') : (isOpp ? '站对面那边' : '站你这边');
-    if ($('compSideTag')) $('compSideTag').textContent = tag;
     if (state.board && state.board.setStandeeSide) state.board.setStandeeSide(sideColor, !!instant);
+  }
+
+  // 全身角色小动作控制：仅用整图刚体平移 + 旋转（严禁非等比缩放拉伸），脚下椭圆影子同步呼吸/缩放
+  function setCompAction(type) {
+    state.compAct = { type: type || 'idle', start: performance.now() };
+    if (type === 'idle' && state.stageCharSt.moodUntil === Infinity) {
+      state.stageCharSt.mood = 'idle';
+      state.stageCharSt.moodUntil = 0;
+    }
+  }
+
+  function updateCompanionMotion(nowMs, t) {
+    var el = $('stageCharCanvas'), sh = $('stageCharShadow');
+    if (!el) return;
+    var act = state.compAct || { type: 'idle', start: 0 };
+    var elapsed = Math.max(0, nowMs - act.start);
+    var hScale = Math.max(0.5, Math.min(1, (el.clientHeight || 120) / 120));
+    var dir = state.compOpp ? -1 : 1;
+    var dx = 0, dy = 0, rot = 0, shScale = 1, shDx = 0, shOp = 1;
+
+    if (act.type === 'hop') {
+      // 玩家吃子或将军：轻快跳一下
+      var uH = elapsed / 480;
+      if (uH >= 1) {
+        state.compAct.type = 'idle';
+      } else {
+        var arcH = Math.sin(uH * Math.PI);
+        dy = -arcH * 13 * hScale;
+        dx = Math.sin(uH * Math.PI * 2) * 1.4 * hScale * dir;
+        rot = -arcH * 3.4 * dir;
+        shScale = 1 - arcH * 0.26;
+        shOp = 1 - arcH * 0.32;
+      }
+    } else if (act.type === 'giggle') {
+      // 玩家丢子或被将军：左右晃一下像偷笑
+      var uG = elapsed / 840;
+      if (uG >= 1) {
+        state.compAct.type = 'idle';
+      } else {
+        var env = Math.sin(uG * Math.PI);
+        var wave = Math.sin(uG * Math.PI * 6);
+        dx = wave * 7.2 * hScale * env;
+        rot = wave * 7.6 * env;
+        dy = -Math.abs(wave) * 3.0 * hScale * env;
+        shDx = dx * 0.85;
+      }
+    } else if (act.type === 'win') {
+      // 赢棋：开心连蹦两下
+      var uW = elapsed / 920;
+      if (uW >= 1) {
+        state.compAct.type = 'idle';
+      } else {
+        var first = uW < 0.5;
+        var lu = first ? (uW * 2) : ((uW - 0.5) * 2);
+        var arcW = Math.sin(lu * Math.PI);
+        dy = -arcW * (first ? 14 : 11.5) * hScale;
+        rot = (first ? -1 : 1) * arcW * 4.5;
+        shScale = 1 - arcW * 0.28;
+        shOp = 1 - arcW * 0.34;
+      }
+    } else if (act.type === 'lose') {
+      // 输棋：低头捂脸（绕脚踝刚体前倾低头 + 轻轻叹气颤动，绝不变形拉伸）
+      var sec = elapsed / 1000;
+      var k = Math.min(1, sec / 0.36);
+      var ease = 1 - Math.pow(1 - k, 3);
+      var tremble = sec > 0.36 ? Math.sin((sec - 0.36) * 8.0) * Math.exp(-(sec - 0.36) * 0.75) * 1.5 : 0;
+      var sigh = Math.sin(t * 1.8) * 0.7;
+      dx = (dir * 3.6 * ease + tremble) * hScale;
+      dy = (3.0 * ease + Math.abs(sigh) * 0.5) * hScale;
+      rot = dir * (14.5 * ease + sigh * 0.55) + tremble * 0.45;
+      shDx = dx * 0.5;
+      shScale = 1 + 0.05 * ease;
+    }
+
+    if (state.compAct.type === 'idle') {
+      // 待机：轻轻上下呼吸浮动
+      dy = Math.sin(t * 2.2) * 2.5 * hScale;
+      rot = Math.sin(t * 1.1) * 0.75;
+      shScale = 1 - (dy / (18 * hScale)) * 0.07;
+    }
+
+    el.style.transform = 'translate3d(' + dx.toFixed(2) + 'px,' + dy.toFixed(2) + 'px,0) rotate(' + rot.toFixed(2) + 'deg)';
+    if (sh) {
+      sh.style.transform = 'translate3d(calc(-50% + ' + shDx.toFixed(2) + 'px),0,0) scale(' + shScale.toFixed(3) + ')';
+      sh.style.opacity = shOp.toFixed(3);
+    }
   }
 
   function sayCompanion(cat, opts) {
@@ -2992,7 +3113,8 @@ var App = (function () {
     var text = opts.text || Chars.line(Settings.character, cat);
     if (!text) return;
     if (opts.sideColor !== undefined) setCompanionSide(opts.sideColor);
-    state.stageCharSt.say(performance.now() / 1000, opts.mood || 'idle', 1.5);
+    state.stageCharSt.say(performance.now() / 1000, opts.mood || 'idle', 1.5, !!opts.holdMood);
+    if (opts.action) setCompAction(opts.action);
     var b = $('stageBubble');
     var ch = Chars.get(Settings.character);
     var sideNote = state.compOpp ? (state.mode === 'pvp' ? ' · 黑方侧' : ' · 站对面那边') : '';
@@ -3272,8 +3394,9 @@ var App = (function () {
     state.myColor = colorPref === 'b' ? E.BLACK : (colorPref === 'r' ? (Math.random() < 0.5 ? E.WHITE : E.BLACK) : E.WHITE);
     state.viewColor = state.myColor;
     state.game = new E.Game();
-    state.over = null;
+    state.over = null; state.lastFinish = null;
     state.selSq88 = -1; state.legalFromSel = [];
+    setCompAction('idle');
     $('modeLabel').innerHTML = '单机对电脑 <small>难度：' + LEVEL_NAME[level] + '</small>';
     $('oppIcon').textContent = '🤖';
     $('oppName').textContent = '电脑（' + LEVEL_NAME[level] + '）';
@@ -3290,7 +3413,7 @@ var App = (function () {
       syncBoardFromGame(true);
       updateHUD();
       Sound.play('start');
-      sayCompanion('start', { sideColor: state.myColor, mood: 'happy' });
+      sayCompanion('start', { sideColor: state.myColor, mood: 'happy', action: 'idle' });
       scheduleIdleNudge();
       if (state.game.turn !== state.myColor) triggerAI();
     });
@@ -3303,8 +3426,9 @@ var App = (function () {
     state.myColor = E.WHITE;
     state.viewColor = E.WHITE;
     state.game = new E.Game();
-    state.over = null;
+    state.over = null; state.lastFinish = null;
     state.selSq88 = -1; state.legalFromSel = [];
+    setCompAction('idle');
     $('modeLabel').innerHTML = '双人同屏 <small>轮流走棋</small>';
     $('oppIcon').textContent = '👤';
     $('oppName').textContent = '黑方';
@@ -3321,7 +3445,7 @@ var App = (function () {
       syncBoardFromGame(true);
       updateHUD();
       Sound.play('start');
-      sayCompanion('start', { sideColor: E.WHITE, mood: 'happy' });
+      sayCompanion('start', { sideColor: E.WHITE, mood: 'happy', action: 'idle' });
     });
   }
 
@@ -3332,6 +3456,7 @@ var App = (function () {
     state.myColor = state.ol.role === 'w' ? E.WHITE : E.BLACK;
     state.viewColor = state.myColor;
     state.selSq88 = -1; state.legalFromSel = [];
+    if (!state.over) { state.lastFinish = null; setCompAction('idle'); }
     $('modeLabel').innerHTML = '联机对战 <small>房号 ' + state.ol.roomId + '</small>';
     $('oppIcon').textContent = '🌐';
     $('oppName').textContent = state.ol.role === 'w' ? '对手（黑方）' : '房主（白方）';
@@ -3350,7 +3475,7 @@ var App = (function () {
       updateHUD();
       if (!silent) {
         Sound.play('start');
-        sayCompanion('start', { sideColor: state.myColor, mood: 'happy' });
+        sayCompanion('start', { sideColor: state.myColor, mood: 'happy', action: 'idle' });
       }
       if (state.over) showResultModal();
     });
@@ -3605,24 +3730,24 @@ var App = (function () {
 
   function triggerCommentary(moverColor, m, st, aiScoreDelta) {
     if (state.mode === 'pvp') {
-      if (m.promo) sayCompanion('promote', { sideColor: moverColor, mood: 'happy' });
-      else if (st.check) sayCompanion('check', { sideColor: moverColor, mood: 'happy' });
-      else if (m.cap) sayCompanion('capture', { sideColor: moverColor, mood: 'happy' });
+      if (m.promo) sayCompanion('promote', { sideColor: moverColor, mood: 'happy', action: 'hop' });
+      else if (st.check) sayCompanion('check', { sideColor: moverColor, mood: 'happy', action: 'hop' });
+      else if (m.cap) sayCompanion('capture', { sideColor: moverColor, mood: 'happy', action: 'hop' });
       return;
     }
     var oppColor = state.myColor ^ 8;
     if (moverColor === state.myColor) {
-      if (m.promo) sayCompanion('promote', { sideColor: state.myColor, mood: 'happy' });
-      else if (st.check) sayCompanion('check', { sideColor: state.myColor, mood: 'happy' });
-      else if (isObviousBlunder(state.game, m)) sayCompanion('blunder', { sideColor: state.myColor, mood: 'smug', taunt: true });
-      else if (m.cap) sayCompanion('capture', { sideColor: state.myColor, mood: 'happy' });
+      if (m.promo) sayCompanion('promote', { sideColor: state.myColor, mood: 'happy', action: 'hop' });
+      else if (st.check) sayCompanion('check', { sideColor: state.myColor, mood: 'happy', action: 'hop' });
+      else if (isObviousBlunder(state.game, m)) sayCompanion('blunder', { sideColor: state.myColor, mood: 'smug', taunt: true, action: 'giggle' });
+      else if (m.cap) sayCompanion('capture', { sideColor: state.myColor, mood: 'happy', action: 'hop' });
       else setCompanionSide(state.myColor);
     } else {
-      // 电脑/对手走棋：好棋/吃子/将军/升变时角色站对面那边说话嘲讽！
-      if (m.promo) sayCompanion('oppPromote', { sideColor: oppColor, mood: 'smug', taunt: true });
-      else if (st.check) sayCompanion('checked', { sideColor: oppColor, mood: 'smug', taunt: true });
-      else if (m.cap) sayCompanion('lost', { sideColor: oppColor, mood: 'smug', taunt: true });
-      else if (aiScoreDelta && aiScoreDelta >= 120) sayCompanion('checked', { sideColor: oppColor, mood: 'smug', taunt: true, text: Chars.line(Settings.character, 'capture') });
+      // 电脑/对手走棋：好棋/吃子/将军/升变时角色站对面那边左右晃偷笑嘲讽！
+      if (m.promo) sayCompanion('oppPromote', { sideColor: oppColor, mood: 'smug', taunt: true, action: 'giggle' });
+      else if (st.check) sayCompanion('checked', { sideColor: oppColor, mood: 'smug', taunt: true, action: 'giggle' });
+      else if (m.cap) sayCompanion('lost', { sideColor: oppColor, mood: 'smug', taunt: true, action: 'giggle' });
+      else if (aiScoreDelta && aiScoreDelta >= 120) sayCompanion('checked', { sideColor: oppColor, mood: 'smug', taunt: true, action: 'giggle', text: Chars.line(Settings.character, 'capture') });
     }
   }
 
@@ -3663,7 +3788,8 @@ var App = (function () {
   function doUndo() {
     if (state.aiBusy || !state.game.moves.length) return;
     cancelPendingAI();
-    state.over = null; closeModal('mResult');
+    state.over = null; state.lastFinish = null; closeModal('mResult');
+    setCompAction('idle');
     if (state.mode === 'ai') {
       // 一次退两步（如果只走了一步或刚好轮到电脑思考前，则退 1 步）
       var steps = (state.game.turn === state.myColor && state.game.moves.length >= 2) ? 2 : 1;
@@ -3679,7 +3805,7 @@ var App = (function () {
     }
     updateHUD();
     Sound.play('select');
-    sayCompanion('undo', { sideColor: state.myColor, mood: 'smug' });
+    sayCompanion('undo', { sideColor: state.myColor, mood: 'smug', action: 'idle' });
     if (state.mode === 'ai' && state.game.turn !== state.myColor) triggerAI();
   }
 
@@ -3726,20 +3852,24 @@ var App = (function () {
       threefold: '三次重复局面和棋', insufficient: '双方子力不足以将死',
       agreement: '双方协议和棋', resign: '认输'
     };
-    var title, cat, mood, soundName;
+    var title, cat, mood, soundName, compAction, compMood, compSide, compTaunt = false, holdMood = false;
     if (st.winner === undefined || st.winner === null) {
       title = '和棋！'; cat = 'draw'; mood = 'idle'; soundName = 'draw';
+      compAction = 'idle'; compMood = 'idle'; compSide = state.myColor;
     } else if (state.mode === 'pvp') {
       title = st.winner === E.WHITE ? '白方获胜！' : '黑方获胜！';
       cat = 'win'; mood = 'happy'; soundName = 'win';
+      compAction = 'win'; compMood = 'happy'; compSide = st.winner;
     } else if (st.winner === state.myColor) {
       title = '你赢了！';
       cat = st.type === 'resign' ? 'oppResign' : 'win';
       mood = 'happy'; soundName = 'win';
+      compAction = 'win'; compMood = 'happy'; compSide = state.myColor;
     } else {
       title = '你输了';
       cat = st.type === 'resign' ? 'resign' : 'lose';
       mood = 'smug'; soundName = 'lose';
+      compAction = 'lose'; compMood = 'sad'; compSide = state.myColor; compTaunt = true; holdMood = true;
     }
     Sound.play(soundName);
     $('resTitle').textContent = title;
@@ -3747,7 +3877,8 @@ var App = (function () {
     var line = Chars.line(Settings.character, cat);
     $('resSay').textContent = line;
     state.resSt.say(performance.now() / 1000, mood, 1.8);
-    setCompanionSide(st.winner === undefined ? state.myColor : st.winner);
+    state.lastFinish = { cat: cat, text: line, sideColor: compSide, mood: compMood, taunt: compTaunt, action: compAction, holdMood: holdMood };
+    sayCompanion(cat, state.lastFinish);
     updateRematchUI();
     showResultModal();
   }
@@ -4112,7 +4243,8 @@ var App = (function () {
           }
         }
       }
-      Chars.renderAvatar($('stageAvatar'), Settings.character, t, state.stageCharSt);
+      Chars.render($('stageCharCanvas'), Settings.character, t, state.stageCharSt, 'stage');
+      updateCompanionMotion(nowMs, t);
       if (state.stageBubbleEnd && nowMs > state.stageBubbleEnd) {
         $('stageBubble').classList.remove('show'); state.stageBubbleEnd = 0;
       }
@@ -4130,7 +4262,10 @@ var App = (function () {
   function bindEvents() {
     // 首页入口
     $('heroCanvas').onclick = function () { Sound.play('pop'); showHeroBubble(Chars.line(Settings.character, 'greet')); };
-    $('stageAvatarWrap').onclick = function () { Sound.play('pop'); sayCompanion('idle', { mood: 'happy' }); };
+    $('stageCharWrap').onclick = function () {
+      Sound.play('pop');
+      sayCompanion('idle', { mood: 'happy', action: state.compAct && state.compAct.type === 'lose' ? 'lose' : 'hop', holdMood: !!(state.compAct && state.compAct.type === 'lose') });
+    };
     $('btnAI').onclick = function () {
       Sound.play('select');
       refreshAISetup();
@@ -4257,7 +4392,10 @@ var App = (function () {
       closeModal('mResult');
       showScreen('home');
     };
-    $('resView').onclick = function () { closeModal('mResult'); };
+    $('resView').onclick = function () {
+      closeModal('mResult');
+      if (state.lastFinish) sayCompanion(state.lastFinish.cat, state.lastFinish);
+    };
     $('resAgain').onclick = function () {
       Sound.play('select');
       if (state.mode === 'ai') startAIGame(Settings.level, Settings.color);
@@ -4326,7 +4464,7 @@ var App = (function () {
     state: state, Settings: Settings, startAIGame: startAIGame, startPVPGame: startPVPGame,
     openOnlineLobby: openOnlineLobby, enterOnlineRoom: enterOnlineRoom,
     onSquareTap: onSquareTap, commitMove: commitMove, ensureBoard: ensureBoard,
-    retryLoad3D: retryLoad3D, setCompanionSide: setCompanionSide,
+    retryLoad3D: retryLoad3D, setCompanionSide: setCompanionSide, setCompAction: setCompAction,
     doUndo: doUndo, doHint: doHint, doResign: doResign, doOnlineDrawOffer: doOnlineDrawOffer
   };
 })();
